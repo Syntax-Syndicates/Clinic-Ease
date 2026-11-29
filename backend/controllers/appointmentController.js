@@ -17,6 +17,12 @@ const respondWithAppointmentError = (res, error, fallbackMessage) => {
     if (error.code === '23503') {
         return res.status(400).json({ error: 'The selected patient or doctor does not exist.' });
     }
+    if (error.detail === 'INVALID_STATUS_TRANSITION') {
+        return res.status(409).json({ error: 'That appointment status change is not allowed.' });
+    }
+    if (error.detail === 'INVALID_RESCHEDULE') {
+        return res.status(409).json({ error: 'Only pending or approved appointments can be rescheduled.' });
+    }
     console.error(error);
     return res.status(500).json({ error: fallbackMessage });
 };
@@ -155,7 +161,7 @@ const updateAppointment = async (req, res) => {
             ...req.body,
             patient_id: Number(patient_id),
             doctor_id: Number(doctor_id),
-        });
+        }, req.user.id);
         res.json({ message: 'Appointment updated successfully' });
     } catch (error) {
         return respondWithAppointmentError(res, error, 'Failed to update appointment');
@@ -172,7 +178,8 @@ const deleteAppointment = async (req, res) => {
         }
         const result = await appointmentModel.cancelAppointment(
             req.params.id,
-            req.user.role === 'patient' ? req.user.patientId : null
+            req.user.role === 'patient' ? req.user.patientId : null,
+            req.user.id
         );
         if (result === 'not_found' || result === 'forbidden') {
             return res.status(404).json({ error: 'Appointment not found.' });
@@ -204,7 +211,8 @@ const decideAppointment = async (req, res) => {
             req.params.id,
             req.user.doctorId,
             decision,
-            decision === 'rejected' ? reason : null
+            decision === 'rejected' ? reason : null,
+            req.user.id
         );
         if (result === 'not_found') return res.status(404).json({ error: 'Appointment not found.' });
         if (result === 'forbidden') return res.status(403).json({ error: 'You cannot manage appointments assigned to another doctor.' });

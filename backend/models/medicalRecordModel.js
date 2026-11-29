@@ -9,8 +9,8 @@ const getMedicalRecordById = (id) =>
 const getMedicalRecordByAppointmentId = (appointmentId) =>
     callProcedure('CALL clinicease_medical_record_find_by_appointment($1, NULL)', [appointmentId]);
 
-const createMedicalRecord = (recordData) =>
-    callProcedure('CALL clinicease_medical_record_create($1, $2, $3, $4, $5, $6, $7, NULL)', [
+const createMedicalRecord = (recordData, actorUserId) =>
+    callProcedure('CALL clinicease_medical_record_create($1, $2, $3, $4, $5, $6, $7, $8, NULL)', [
         recordData.appointment_id,
         recordData.patient_id,
         recordData.doctor_id,
@@ -18,6 +18,7 @@ const createMedicalRecord = (recordData) =>
         recordData.prescription,
         recordData.consultation_notes,
         recordData.follow_up_date,
+        actorUserId,
     ]);
 
 const updateMedicalRecord = (id, recordData) =>

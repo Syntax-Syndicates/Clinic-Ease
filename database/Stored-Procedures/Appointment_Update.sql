@@ -1,5 +1,7 @@
 -- Stored procedure for appointment.update.
-DROP PROCEDURE IF EXISTS clinicease_appointment_update(jsonb);
+DROP PROCEDURE IF EXISTS clinicease_appointment_update(
+    integer, integer, integer, date, time, text, text, text
+);
 CREATE OR REPLACE PROCEDURE clinicease_appointment_update(
     IN p_id integer,
     IN p_patient_id integer,
@@ -9,6 +11,7 @@ CREATE OR REPLACE PROCEDURE clinicease_appointment_update(
     IN p_status text,
     IN p_notes text,
     IN p_rejection_reason text,
+    IN p_actor_user_id integer,
     OUT result jsonb
 )
 LANGUAGE plpgsql
@@ -16,6 +19,10 @@ AS $procedure$
 DECLARE
     v_doctor_id integer;
     v_appointment_duration integer;
+    v_current_status text;
+    v_current_doctor_id integer;
+    v_current_appointment_date date;
+    v_current_appointment_time time;
     p_payload jsonb;
 BEGIN
     p_payload := jsonb_build_object(
@@ -28,13 +35,31 @@ BEGIN
         'notes', p_notes,
         'rejection_reason', p_rejection_reason
     );
+    PERFORM set_config('clinicease.actor_user_id', p_actor_user_id::TEXT, TRUE);
     v_doctor_id := (p_payload->>'doctor_id')::integer;
     PERFORM pg_advisory_xact_lock(v_doctor_id, 0);
     PERFORM pg_advisory_xact_lock(v_doctor_id, hashtext(p_payload->>'appointment_date'));
-    SELECT appointment_duration_minutes INTO v_appointment_duration FROM appointments
+    SELECT appointment_duration_minutes, status, doctor_id, appointment_date, appointment_time
+      INTO v_appointment_duration, v_current_status, v_current_doctor_id,
+           v_current_appointment_date, v_current_appointment_time
+      FROM appointments
     WHERE id = (p_payload->>'id')::integer AND is_deleted = FALSE FOR UPDATE;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Appointment not found.' USING ERRCODE = 'P0002';
+    END IF;
+    IF NOT fn_validate_appointment_status(v_current_status, p_payload->>'status') THEN
+        RAISE EXCEPTION 'That appointment status change is not allowed.'
+            USING ERRCODE = 'P0001', DETAIL = 'INVALID_STATUS_TRANSITION';
+    END IF;
+    IF v_current_status <> 'pending'
+       AND p_payload->>'status' <> 'approved'
+       AND (
+           v_current_doctor_id IS DISTINCT FROM v_doctor_id
+           OR v_current_appointment_date IS DISTINCT FROM (p_payload->>'appointment_date')::date
+           OR v_current_appointment_time IS DISTINCT FROM (p_payload->>'appointment_time')::time
+       ) THEN
+        RAISE EXCEPTION 'Only pending or approved appointments can be rescheduled.'
+           USING ERRCODE = 'P0001', DETAIL = 'INVALID_RESCHEDULE';
     END IF;
     IF p_payload->>'status' NOT IN ('cancelled', 'rejected', 'completed') THEN
         PERFORM 1 FROM doctors

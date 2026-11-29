@@ -2,6 +2,7 @@ const callProcedure = require('../db/callProcedure');
 const {
     AvailabilityError,
     assertAppointmentAvailableBySchedule,
+    assertDoctorWorkingAt: validateDoctorWorkingAt,
     getAvailableSlots,
     hasOverlap,
     SLOT_DURATION_MINUTES,
@@ -80,6 +81,24 @@ const assertSlotAvailable = async (
     }
 };
 
+const assertDoctorWorkingAt = async (doctorId, appointmentDate, appointmentTime) => {
+    const inputs = await getAvailabilityInputs(doctorId, appointmentDate);
+    if (!inputs) {
+        throw new AvailabilityError('Doctor not found or is not accepting patients.', 404);
+    }
+
+    validateDoctorWorkingAt(
+        inputs.schedule_configured ? inputs.working_hours : inputs.schedule,
+        appointmentDate,
+        appointmentTime,
+        new Date(),
+        {
+            appointmentDurationMinutes: Number(inputs.appointment_duration_minutes) || SLOT_DURATION_MINUTES,
+            unavailableDates: inputs.unavailable_dates || [],
+        }
+    );
+};
+
 const mapProcedureError = (error) => {
     if (error.code === 'P0002') {
         throw new AvailabilityError('Appointment not found.', 404);
@@ -115,7 +134,7 @@ const createAppointment = async (appointmentData) => {
     }
 };
 
-const updateAppointment = async (id, appointmentData) => {
+const updateAppointment = async (id, appointmentData, actorUserId) => {
     const {
         patient_id, doctor_id, appointment_date, appointment_time, status, notes, rejection_reason,
     } = appointmentData;
@@ -133,7 +152,7 @@ const updateAppointment = async (id, appointmentData) => {
         );
     }
     try {
-        return await callProcedure('CALL clinicease_appointment_update($1, $2, $3, $4, $5, $6, $7, $8, NULL)', [
+        return await callProcedure('CALL clinicease_appointment_update($1, $2, $3, $4, $5, $6, $7, $8, $9, NULL)', [
             id,
             patient_id,
             doctor_id,
@@ -142,20 +161,25 @@ const updateAppointment = async (id, appointmentData) => {
             status,
             notes,
             rejection_reason || null,
+            actorUserId,
         ]);
     } catch (error) {
         mapProcedureError(error);
     }
 };
 
-const decideAppointment = (id, doctorId, status, rejectionReason = null) =>
+const decideAppointment = (id, doctorId, status, rejectionReason = null, actorUserId) =>
     callProcedure(
-        'CALL clinicease_appointment_decide($1, $2, $3, $4, NULL)',
-        [id, doctorId, status, rejectionReason]
+        'CALL clinicease_appointment_decide($1, $2, $3, $4, $5, NULL)',
+        [id, doctorId, status, rejectionReason, actorUserId]
     );
 
-const cancelAppointment = (id, patientId = null) =>
-    callProcedure('CALL clinicease_appointment_cancel($1, $2, NULL)', [id, patientId]);
+const cancelAppointment = (id, patientId = null, actorUserId = null) =>
+    callProcedure('CALL clinicease_appointment_cancel($1, $2, $3, NULL)', [
+        id,
+        patientId,
+        actorUserId,
+    ]);
 
 module.exports = {
     getAllAppointments,
@@ -163,6 +187,7 @@ module.exports = {
     getAppointmentsByDoctorId,
     getAppointmentById,
     getAppointmentAvailability,
+    assertDoctorWorkingAt,
     createAppointment,
     updateAppointment,
     decideAppointment,

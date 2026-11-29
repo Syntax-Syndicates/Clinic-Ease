@@ -816,6 +816,10 @@ tbody td {
     font-size: 13px;
 }
 
+.appointment-table-doctor {
+    min-width: 860px;
+}
+
 .appointment-table-caption {
     position: absolute;
     overflow: hidden;
@@ -1773,6 +1777,11 @@ tbody td {
     color: #64748b;
 }
 
+.queue-current-serving-actions {
+    justify-content: flex-start;
+    margin-top: 12px;
+}
+
 .queue-current-serving > i {
     color: #159a8c;
     font-size: 28px;
@@ -1847,6 +1856,11 @@ tbody td {
 .queue-status-skipped {
     background: #fff7ed;
     color: #c2410c;
+}
+
+.queue-status-cancelled {
+    background: #fef2f2;
+    color: #b91c1c;
 }
 
 .queue-actions {

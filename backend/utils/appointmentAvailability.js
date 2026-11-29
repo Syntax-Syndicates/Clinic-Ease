@@ -231,6 +231,29 @@ const assertAppointmentAvailableBySchedule = (
     return start;
 };
 
+const assertDoctorWorkingAt = (
+    schedule,
+    dateValue,
+    timeValue,
+    now = new Date(),
+    { appointmentDurationMinutes = SLOT_DURATION_MINUTES, unavailableDates = [] } = {}
+) => {
+    const date = parseDate(dateValue, now, true);
+    const start = parseTime(timeValue, false);
+    if (unavailableDates.includes(dateValue)) {
+        throw new AvailabilityError('The doctor is unavailable on the selected date.', 409);
+    }
+
+    const isWithinWorkingHours = normalizeWorkingHours(schedule)
+        .filter((range) => range.weekday === date.weekday)
+        .some((range) =>
+            start >= range.start && start + appointmentDurationMinutes <= range.end
+        );
+    if (!isWithinWorkingHours) {
+        throw new AvailabilityError('The doctor is not scheduled to accept walk-ins at this time.', 409);
+    }
+};
+
 const hasOverlap = (timeValue, occupiedTimes, appointmentDurationMinutes = SLOT_DURATION_MINUTES) => {
     const start = timeToMinutes(timeValue);
     if (start === null) return true;
@@ -281,6 +304,7 @@ module.exports = {
     AvailabilityError,
     SLOT_DURATION_MINUTES,
     assertAppointmentAvailableBySchedule,
+    assertDoctorWorkingAt,
     getAvailableSlots,
     hasOverlap,
     parseDate,

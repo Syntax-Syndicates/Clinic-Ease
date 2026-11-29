@@ -6,17 +6,21 @@ const getQueue = (doctorId, queueDate) =>
 const getPatientQueue = (patientId) =>
     callProcedure('CALL clinicease_queue_get_patient($1, NULL)', [patientId]);
 
-const registerWalkIn = (patientId, doctorId) =>
-    callProcedure('CALL clinicease_queue_register_walk_in($1, $2, NULL)', [patientId, doctorId]);
+const registerWalkIn = (patientId, doctorId, actorUserId) =>
+    callProcedure('CALL clinicease_queue_register_walk_in($1, $2, $3, NULL)', [
+        patientId,
+        doctorId,
+        actorUserId,
+    ]);
 
-const updateQueueStatus = async (appointmentId, doctorId, queueStatus) => {
+const updateQueueStatus = async (appointmentId, doctorId, queueStatus, actorUserId) => {
     try {
         return await callProcedure(
-            'CALL clinicease_queue_update_status($1, $2, $3, NULL)',
-            [appointmentId, doctorId, queueStatus]
+            'CALL clinicease_queue_update_status($1, $2, $3, $4, NULL)',
+            [appointmentId, doctorId, queueStatus, actorUserId]
         );
     } catch (error) {
-        if (error.code === '23505' && error.constraint === 'uq_appointments_serving_queue_per_doctor_day') {
+        if (error.code === '23505' && error.constraint === 'uq_patient_queue_serving_per_doctor_day') {
             return 'serving_exists';
         }
         throw error;

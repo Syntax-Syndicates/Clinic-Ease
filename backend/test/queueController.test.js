@@ -8,8 +8,10 @@ require.cache[databaseModulePath].exports = {};
 require.cache[databaseModulePath].loaded = true;
 
 const queueModel = require('../models/queueModel');
+const appointmentModel = require('../models/appointmentModel');
 const queueController = require('../controllers/queueController');
 const { checkRole } = require('../middleware/auth');
+const { AvailabilityError } = require('../utils/appointmentAvailability');
 
 const createResponse = () => ({
     statusCode: 200,
@@ -80,13 +82,40 @@ test('doctor queue updates ignore a different doctor ID from the request body', 
         const response = createResponse();
 
         await queueController.updateQueueStatus({
-            user: { role: 'doctor', doctorId: 12 },
+            user: { id: 56, role: 'doctor', doctorId: 12 },
             params: { id: '34' },
             body: { doctor_id: 98, status: 'serving' },
         }, response);
 
-        assert.deepEqual(received, [34, 12, 'serving']);
+        assert.deepEqual(received, [34, 12, 'serving', 56]);
         assert.equal(response.statusCode, 200);
+    } finally {
+        queueModel.updateQueueStatus = updateQueueStatus;
+    }
+});
+
+test('queue status updates accept cancellation and record the authenticated actor', async () => {
+    const updateQueueStatus = queueModel.updateQueueStatus;
+    let received;
+    try {
+        queueModel.updateQueueStatus = async (...args) => {
+            received = args;
+            return 'updated';
+        };
+        const response = createResponse();
+
+        await queueController.updateQueueStatus({
+            user: { id: 7, role: 'admin' },
+            params: { id: '34' },
+            body: { doctor_id: '12', status: 'cancelled' },
+        }, response);
+
+        assert.deepEqual(received, [34, 12, 'cancelled', 7]);
+        assert.equal(response.statusCode, 200);
+        assert.deepEqual(response.body, {
+            message: 'Queue status updated.',
+            queue_status: 'cancelled',
+        });
     } finally {
         queueModel.updateQueueStatus = updateQueueStatus;
     }
@@ -115,6 +144,33 @@ test('only admins and doctors may manage queues, and only admins may register wa
     });
     assert.equal(patientResponse.statusCode, 200);
     assert.equal(patientNextCalled, true);
+});
+
+test('walk-ins outside doctor hours are rejected before creating a queue entry', async () => {
+    const assertDoctorWorkingAt = appointmentModel.assertDoctorWorkingAt;
+    const registerWalkIn = queueModel.registerWalkIn;
+    let registrationCalled = false;
+    try {
+        appointmentModel.assertDoctorWorkingAt = async () => {
+            throw new AvailabilityError('The doctor is not scheduled to accept walk-ins at this time.', 409);
+        };
+        queueModel.registerWalkIn = async () => {
+            registrationCalled = true;
+        };
+        const response = createResponse();
+
+        await queueController.registerWalkIn({
+            user: { id: 7, role: 'admin' },
+            body: { patient_id: '17', doctor_id: '12' },
+        }, response);
+
+        assert.equal(response.statusCode, 409);
+        assert.equal(response.body.error, 'The doctor is not scheduled to accept walk-ins at this time.');
+        assert.equal(registrationCalled, false);
+    } finally {
+        appointmentModel.assertDoctorWorkingAt = assertDoctorWorkingAt;
+        queueModel.registerWalkIn = registerWalkIn;
+    }
 });
 
 test('queue reads reject invalid dates before querying the model', async () => {
