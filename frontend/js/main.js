@@ -587,7 +587,10 @@ const app = {
                     <button class="action-btn btn-delete" onclick="app.changeQueueStatus(${Number(entry.id)}, 'cancelled')">Cancel</button>
                 `;
             } else if (canUpdate && entry.queue_status === 'skipped') {
-                actions = `<button class="action-btn btn-edit" onclick="app.changeQueueStatus(${Number(entry.id)}, 'waiting')">Return to waiting</button>`;
+                actions = `
+                    <button class="action-btn btn-edit" onclick="app.changeQueueStatus(${Number(entry.id)}, 'waiting')">Return to waiting</button>
+                    <button class="action-btn btn-delete" onclick="app.changeQueueStatus(${Number(entry.id)}, 'cancelled')">Cancel</button>
+                `;
             }
             const status = entry.queue_status.charAt(0).toUpperCase() + entry.queue_status.slice(1);
             return `
@@ -996,6 +999,7 @@ const app = {
                             <th scope="col">Status</th>
                             <th scope="col">Queue</th>
                             <th scope="col">Notes</th>
+                            <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1014,6 +1018,14 @@ const app = {
                             const notes = appointment.rejection_reason
                                 ? `Rejection reason: ${appointment.rejection_reason}`
                                 : appointment.notes || '—';
+                            const actions = status === 'pending'
+                                ? `
+                                    <div class="appointment-actions">
+                                        <button class="appointment-action appointment-action-edit" type="button" onclick="app.decideAppointment(${Number(appointment.id)}, 'approved')"><i class="fas fa-check" aria-hidden="true"></i><span>Approve</span></button>
+                                        <button class="appointment-action appointment-action-cancel" type="button" onclick="app.decideAppointment(${Number(appointment.id)}, 'rejected')"><i class="fas fa-xmark" aria-hidden="true"></i><span>Reject</span></button>
+                                    </div>
+                                `
+                                : '—';
                             return `
                                 <tr>
                                     <td data-label="Date &amp; time">
@@ -1025,6 +1037,7 @@ const app = {
                                     <td data-label="Status"><span class="appointment-status-badge status-${status}">${statusLabel}</span></td>
                                     <td data-label="Queue"><span class="appointment-queue-value">${components.escapeHtml(queueDetails)}</span></td>
                                     <td data-label="Notes"><span class="appointment-notes-value" title="${components.escapeHtml(notes)}">${components.escapeHtml(notes)}</span></td>
+                                    <td class="appointment-actions-cell" data-label="Actions">${actions}</td>
                                 </tr>
                             `;
                         }).join('')}
