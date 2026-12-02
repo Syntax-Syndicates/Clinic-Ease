@@ -3,6 +3,7 @@ DROP PROCEDURE IF EXISTS clinicease_appointment_cancel(integer, integer);
 CREATE OR REPLACE PROCEDURE clinicease_appointment_cancel(
     IN p_id integer,
     IN p_patient_id integer,
+    IN p_actor_user_id integer,
     OUT result jsonb
 )
 LANGUAGE plpgsql
@@ -12,6 +13,8 @@ DECLARE
     v_appointment_id integer;
     p_payload jsonb;
 BEGIN
+    PERFORM set_config('clinicease.actor_user_id', p_actor_user_id::TEXT, TRUE);
+
     p_payload := jsonb_build_object(
         'id', p_id,
         'patient_id', p_patient_id

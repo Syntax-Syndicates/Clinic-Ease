@@ -115,7 +115,7 @@ const createAppointment = async (appointmentData) => {
     }
 };
 
-const updateAppointment = async (id, appointmentData) => {
+const updateAppointment = async (id, appointmentData, actorUserId) => {
     const {
         patient_id, doctor_id, appointment_date, appointment_time, status, notes, rejection_reason,
     } = appointmentData;
@@ -133,7 +133,7 @@ const updateAppointment = async (id, appointmentData) => {
         );
     }
     try {
-        return await callProcedure('CALL clinicease_appointment_update($1, $2, $3, $4, $5, $6, $7, $8, NULL)', [
+        return await callProcedure('CALL clinicease_appointment_update($1, $2, $3, $4, $5, $6, $7, $8, $9, NULL)', [
             id,
             patient_id,
             doctor_id,
@@ -142,20 +142,25 @@ const updateAppointment = async (id, appointmentData) => {
             status,
             notes,
             rejection_reason || null,
+            actorUserId,
         ]);
     } catch (error) {
         mapProcedureError(error);
     }
 };
 
-const decideAppointment = (id, doctorId, status, rejectionReason = null) =>
+const decideAppointment = (id, doctorId, status, rejectionReason = null, actorUserId) =>
     callProcedure(
-        'CALL clinicease_appointment_decide($1, $2, $3, $4, NULL)',
-        [id, doctorId, status, rejectionReason]
+        'CALL clinicease_appointment_decide($1, $2, $3, $4, $5, NULL)',
+        [id, doctorId, status, rejectionReason, actorUserId]
     );
 
-const cancelAppointment = (id, patientId = null) =>
-    callProcedure('CALL clinicease_appointment_cancel($1, $2, NULL)', [id, patientId]);
+const cancelAppointment = (id, patientId = null, actorUserId = null) =>
+    callProcedure('CALL clinicease_appointment_cancel($1, $2, $3, NULL)', [
+        id,
+        patientId,
+        actorUserId,
+    ]);
 
 module.exports = {
     getAllAppointments,

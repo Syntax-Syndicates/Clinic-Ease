@@ -1,10 +1,11 @@
 -- Stored procedure for appointment.decide.
-DROP PROCEDURE IF EXISTS clinicease_appointment_decide(jsonb);
+DROP PROCEDURE IF EXISTS clinicease_appointment_decide(integer, integer, text, text);
 CREATE OR REPLACE PROCEDURE clinicease_appointment_decide(
     IN p_id integer,
     IN p_doctor_id integer,
     IN p_status text,
     IN p_rejection_reason text,
+    IN p_actor_user_id integer,
     OUT result jsonb
 )
 LANGUAGE plpgsql
@@ -14,6 +15,8 @@ DECLARE
     v_appointment_record record;
     p_payload jsonb;
 BEGIN
+    PERFORM set_config('clinicease.actor_user_id', p_actor_user_id::TEXT, TRUE);
+
     p_payload := jsonb_build_object(
         'id', p_id,
         'doctor_id', p_doctor_id,

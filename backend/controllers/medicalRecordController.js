@@ -21,7 +21,7 @@ const createMedicalRecord = async (req, res) => {
         if (![appointment_id, patient_id, doctor_id].every((id) => Number.isSafeInteger(Number(id)) && Number(id) > 0)) {
             return res.status(400).json({ error: 'Appointment, patient, and doctor IDs are required.' });
         }
-        const result = await medicalRecordModel.createMedicalRecord(req.body);
+        const result = await medicalRecordModel.createMedicalRecord(req.body, req.user.id);
         if (result.status === 'not_found') {
             return res.status(404).json({ error: 'Appointment not found.' });
         }

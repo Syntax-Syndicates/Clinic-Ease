@@ -10,6 +10,9 @@ const requiredTables = [
     'doctors',
     'appointments',
     'medical_records',
+    'patient_queue_entries',
+    'patient_queue_daily_counters',
+    'patient_queue_history',
     'doctor_schedules',
     'doctor_unavailability',
 ];
@@ -17,9 +20,11 @@ const requiredColumns = [
     ['doctors', 'schedule_configured'],
     ['doctors', 'appointment_duration_minutes'],
     ['appointments', 'appointment_duration_minutes'],
-    ['appointments', 'queue_number'],
-    ['appointments', 'queue_status'],
-    ['appointments', 'is_walk_in'],
+    ['patient_queue_entries', 'appointment_id'],
+    ['patient_queue_entries', 'queue_date'],
+    ['patient_queue_entries', 'queue_number'],
+    ['patient_queue_entries', 'status'],
+    ['patient_queue_history', 'changed_by_user_id'],
 ];
 const requiredProcedures = [
     'clinicease_auth_active_doctor',
@@ -35,7 +40,6 @@ const requiredProcedures = [
     'clinicease_appointment_update',
     'clinicease_queue_list',
     'clinicease_queue_get_patient',
-    'clinicease_queue_register_walk_in',
     'clinicease_queue_update_status',
     'clinicease_doctor_create',
     'clinicease_doctor_delete',
@@ -67,6 +71,13 @@ const requiredProcedures = [
     'clinicease_user_update_password_by_username',
     'clinicease_user_update_username',
 ];
+const requiredProcedureInputCounts = {
+    clinicease_appointment_cancel: 3,
+    clinicease_appointment_decide: 5,
+    clinicease_appointment_update: 9,
+    clinicease_medical_record_create: 8,
+    clinicease_queue_update_status: 4,
+};
 
 const port = process.env.PORT || 3000;
 const client = new Client({
@@ -95,7 +106,17 @@ async function checkSystem() {
     const missingTables = requiredTables.filter((table) => !availableTables.has(table));
 
     if (missingTables.length > 0) {
-        throw new Error(`Database is missing required tables: ${missingTables.join(', ')}`);
+        const queueTables = [
+            'patient_queue_entries',
+            'patient_queue_daily_counters',
+            'patient_queue_history',
+        ];
+        const missingMigrations = missingTables.some((table) => queueTables.includes(table))
+            ? ' Apply database/patient_queue_management.sql.'
+            : '';
+        throw new Error(
+            `Database is missing required tables: ${missingTables.join(', ')}.${missingMigrations}`
+        );
     }
 
     const columnResult = await client.query(
@@ -114,7 +135,8 @@ async function checkSystem() {
     if (missingColumns.length > 0) {
         const missingMigrations = [];
         if (missingColumns.some((column) =>
-            ['appointments.queue_number', 'appointments.queue_status', 'appointments.is_walk_in'].includes(column)
+            column.startsWith('patient_queue_entries.')
+            || column.startsWith('patient_queue_history.')
         )) {
             missingMigrations.push('database/patient_queue_management.sql');
         }
@@ -143,6 +165,56 @@ async function checkSystem() {
         throw new Error(
             `Database is missing stored procedures: ${missingProcedures.join(', ')}. `
             + 'Apply every SQL file in database/Stored-Procedures.'
+        );
+    }
+
+    const signatureResult = await client.query(
+        `SELECT routines.routine_name,
+                SUM(CASE WHEN parameters.parameter_mode IN ('IN', 'INOUT') THEN 1 ELSE 0 END) AS input_count
+         FROM information_schema.parameters parameters
+         JOIN information_schema.routines routines
+           ON routines.specific_schema = parameters.specific_schema
+          AND routines.specific_name = parameters.specific_name
+         WHERE parameters.specific_schema = 'public'
+           AND routines.routine_name = ANY($1::text[])
+         GROUP BY routines.routine_name, routines.specific_name`,
+        [Object.keys(requiredProcedureInputCounts)]
+    );
+    const availableInputCounts = new Map();
+    for (const row of signatureResult.rows) {
+        const counts = availableInputCounts.get(row.routine_name) || new Set();
+        counts.add(Number(row.input_count));
+        availableInputCounts.set(row.routine_name, counts);
+    }
+    const staleProcedures = Object.entries(requiredProcedureInputCounts)
+        .filter(([name, count]) => !availableInputCounts.get(name)?.has(count))
+        .map(([name, count]) => `${name} (${count} inputs)`);
+    if (staleProcedures.length > 0) {
+        throw new Error(
+            `Database has outdated stored procedure signatures: ${staleProcedures.join(', ')}. `
+            + 'Reapply the corresponding SQL files in database/Stored-Procedures.'
+        );
+    }
+
+    const obsoleteWalkInResult = await client.query(
+        `SELECT EXISTS (
+             SELECT 1
+             FROM information_schema.routines
+             WHERE routine_schema = 'public'
+               AND routine_type = 'PROCEDURE'
+               AND routine_name = 'clinicease_queue_register_walk_in'
+         ) AS has_walk_in_procedure,
+         EXISTS (
+             SELECT 1
+             FROM information_schema.columns
+             WHERE table_schema = 'public'
+               AND table_name = 'appointments'
+               AND column_name = 'is_walk_in'
+         ) AS has_walk_in_column`
+    );
+    if (obsoleteWalkInResult.rows[0].has_walk_in_procedure || obsoleteWalkInResult.rows[0].has_walk_in_column) {
+        throw new Error(
+            'Database still has walk-in registration objects. Apply database/remove_walk_in.sql.'
         );
     }
 

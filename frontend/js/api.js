@@ -105,9 +105,6 @@ class API {
     getQueue(date, doctorId) {
         return this.request(`/queue?date=${encodeURIComponent(date)}&doctor_id=${encodeURIComponent(doctorId)}`);
     }
-    registerQueueWalkIn(data) {
-        return this.request('/queue/walk-ins', { method: 'POST', body: JSON.stringify(data) });
-    }
     updateQueueStatus(id, data) {
         return this.request(`/queue/${encodeURIComponent(id)}/status`, {
             method: 'PUT',

@@ -80,33 +80,55 @@ test('doctor queue updates ignore a different doctor ID from the request body', 
         const response = createResponse();
 
         await queueController.updateQueueStatus({
-            user: { role: 'doctor', doctorId: 12 },
+            user: { id: 56, role: 'doctor', doctorId: 12 },
             params: { id: '34' },
             body: { doctor_id: 98, status: 'serving' },
         }, response);
 
-        assert.deepEqual(received, [34, 12, 'serving']);
+        assert.deepEqual(received, [34, 12, 'serving', 56]);
         assert.equal(response.statusCode, 200);
     } finally {
         queueModel.updateQueueStatus = updateQueueStatus;
     }
 });
 
-test('only admins and doctors may manage queues, and only admins may register walk-ins', () => {
-    for (const [roles, userRole] of [
-        [['admin', 'doctor'], 'patient'],
-        [['admin'], 'doctor'],
-    ]) {
+test('queue status updates accept cancellation and record the authenticated actor', async () => {
+    const updateQueueStatus = queueModel.updateQueueStatus;
+    let received;
+    try {
+        queueModel.updateQueueStatus = async (...args) => {
+            received = args;
+            return 'updated';
+        };
         const response = createResponse();
-        let nextCalled = false;
 
-        checkRole(roles)({ user: { role: userRole } }, response, () => {
-            nextCalled = true;
+        await queueController.updateQueueStatus({
+            user: { id: 7, role: 'admin' },
+            params: { id: '34' },
+            body: { doctor_id: '12', status: 'cancelled' },
+        }, response);
+
+        assert.deepEqual(received, [34, 12, 'cancelled', 7]);
+        assert.equal(response.statusCode, 200);
+        assert.deepEqual(response.body, {
+            message: 'Queue status updated.',
+            queue_status: 'cancelled',
         });
-
-        assert.equal(response.statusCode, 403);
-        assert.equal(nextCalled, false);
+    } finally {
+        queueModel.updateQueueStatus = updateQueueStatus;
     }
+});
+
+test('only admins and doctors may manage queues', () => {
+    const response = createResponse();
+    let nextCalled = false;
+
+    checkRole(['admin', 'doctor'])({ user: { role: 'patient' } }, response, () => {
+        nextCalled = true;
+    });
+
+    assert.equal(response.statusCode, 403);
+    assert.equal(nextCalled, false);
 
     const patientResponse = createResponse();
     let patientNextCalled = false;

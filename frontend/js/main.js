@@ -384,7 +384,6 @@ const app = {
             const doctors = isAdmin
                 ? (await api.getDoctors()).filter((doctor) => doctor.is_active !== false)
                 : [];
-            const patients = isAdmin ? await api.getPatients() : [];
             const now = new Date();
             const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             const initialDoctorId = isAdmin ? doctors[0]?.id : null;
@@ -396,11 +395,6 @@ const app = {
                     Dr. ${components.escapeHtml(doctor.first_name)} ${components.escapeHtml(doctor.last_name)}
                 </option>
             `).join('');
-            const patientOptions = patients.map((patient) => `
-                <option value="${Number(patient.id)}">
-                    ${components.escapeHtml(patient.first_name)} ${components.escapeHtml(patient.last_name)}
-                </option>
-            `).join('');
 
             if (this.viewLoadId === viewLoadId) {
                 this.queueRefreshTimer = setTimeout(() => {
@@ -408,10 +402,6 @@ const app = {
                     if (!document.getElementById('queueDisplay')) return;
                     document.getElementById('queueDate')?.addEventListener('change', () => this.refreshQueueDisplay());
                     document.getElementById('queueDoctor')?.addEventListener('change', () => this.refreshQueueDisplay());
-                    document.getElementById('queueWalkInForm')?.addEventListener('submit', (event) => {
-                        event.preventDefault();
-                        this.registerQueueWalkIn();
-                    });
                     this.queueRefreshTimer = setInterval(() => this.refreshQueueDisplay(), 10000);
                 }, 0);
             }
@@ -434,22 +424,6 @@ const app = {
                         ` : ''}
                         <label class="queue-field"><span>Queue date</span><input id="queueDate" type="date" value="${today}" required></label>
                     </div>
-                    ${isAdmin ? `
-                        <form id="queueWalkInForm" class="queue-walk-in-panel">
-                            <h3>Register walk-in</h3>
-                            <label class="queue-field"><span>Registered patient</span>
-                                <select id="queueWalkInPatient" required>
-                                    <option value="">Select a patient</option>${patientOptions}
-                                </select>
-                            </label>
-                            <label class="queue-field"><span>Doctor</span>
-                                <select id="queueWalkInDoctor" required>
-                                    <option value="">Select a doctor</option>${doctorOptions}
-                                </select>
-                            </label>
-                            <button class="btn-primary" type="submit" ${!doctors.length || !patients.length ? 'disabled' : ''}>Add to today's queue</button>
-                        </form>
-                    ` : ''}
                     <div id="queueDisplay">${this.renderQueueDisplay(queue, today)}</div>
                 </section>
             `;
@@ -507,10 +481,18 @@ const app = {
                         const isToday = appointmentDate === today;
                         const currentServing = isToday && entry.current_serving_number
                             ? `Q${String(Number(entry.current_serving_number)).padStart(3, '0')}`
-                            : 'Not started';
-                        const ahead = isToday && entry.queue_status === 'waiting'
-                            ? Number(entry.patients_waiting_ahead)
-                            : null;
+                            : appointmentDate < today ? 'Queue closed' : 'Not started';
+                        const queueUpdate = entry.queue_status === 'waiting'
+                            ? (isToday
+                                ? `${Number(entry.patients_waiting_ahead)} patients ahead`
+                                : appointmentDate < today ? 'Queue closed' : 'Available on appointment date')
+                            : entry.queue_status === 'serving'
+                                ? 'You are being served'
+                                : entry.queue_status === 'completed'
+                                    ? 'Consultation completed'
+                                    : entry.queue_status === 'skipped'
+                                        ? 'Queue closed for this date'
+                                        : 'Appointment cancelled';
                         const appointmentTime = components.escapeHtml(String(entry.appointment_time || '').slice(0, 5));
                         const doctorName = `Dr. ${components.escapeHtml(entry.doctor_first_name)} ${components.escapeHtml(entry.doctor_last_name)}`;
                         const specialization = entry.specialization
@@ -530,7 +512,7 @@ const app = {
                                     <span><small>Queue number</small><strong class="queue-number">Q${String(Number(entry.queue_number)).padStart(3, '0')}</strong></span>
                                     <span><small>Appointment</small><strong>${components.escapeHtml(appointmentDate)} · ${appointmentTime}</strong></span>
                                     <span><small>Currently serving</small><strong>${components.escapeHtml(currentServing)}</strong></span>
-                                    <span><small>Patients ahead</small><strong>${ahead === null ? 'Available on appointment date' : ahead}</strong></span>
+                                    <span><small>Queue update</small><strong>${components.escapeHtml(queueUpdate)}</strong></span>
                                 </div>
                             </article>
                         `;
@@ -554,7 +536,9 @@ const app = {
     renderQueueDisplay(queue, selectedDate) {
         const serving = queue.find((entry) => entry.queue_status === 'serving');
         const waiting = queue.filter((entry) => entry.queue_status === 'waiting');
-        const history = queue.filter((entry) => ['completed', 'skipped'].includes(entry.queue_status));
+        const history = queue.filter((entry) =>
+            ['completed', 'skipped', 'cancelled'].includes(entry.queue_status)
+        );
         const canUpdate = selectedDate === (() => {
             const date = new Date();
             return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -568,14 +552,19 @@ const app = {
                 actions = `
                     <button class="action-btn btn-edit" onclick="app.changeQueueStatus(${Number(entry.id)}, 'serving')" ${allowServing ? '' : 'disabled'}>Serve</button>
                     <button class="action-btn btn-delete" onclick="app.changeQueueStatus(${Number(entry.id)}, 'skipped')">Skip</button>
+                    <button class="action-btn btn-delete" onclick="app.changeQueueStatus(${Number(entry.id)}, 'cancelled')">Cancel</button>
                 `;
             } else if (canUpdate && entry.queue_status === 'serving') {
                 actions = `
                     <button class="action-btn btn-edit" onclick="app.changeQueueStatus(${Number(entry.id)}, 'completed')">Complete</button>
                     <button class="action-btn btn-delete" onclick="app.changeQueueStatus(${Number(entry.id)}, 'skipped')">Skip</button>
+                    <button class="action-btn btn-delete" onclick="app.changeQueueStatus(${Number(entry.id)}, 'cancelled')">Cancel</button>
                 `;
             } else if (canUpdate && entry.queue_status === 'skipped') {
-                actions = `<button class="action-btn btn-edit" onclick="app.changeQueueStatus(${Number(entry.id)}, 'waiting')">Return to waiting</button>`;
+                actions = `
+                    <button class="action-btn btn-edit" onclick="app.changeQueueStatus(${Number(entry.id)}, 'waiting')">Return to waiting</button>
+                    <button class="action-btn btn-delete" onclick="app.changeQueueStatus(${Number(entry.id)}, 'cancelled')">Cancel</button>
+                `;
             }
             const status = entry.queue_status.charAt(0).toUpperCase() + entry.queue_status.slice(1);
             return `
@@ -583,7 +572,7 @@ const app = {
                     <strong class="queue-number">${formatNumber(entry)}</strong>
                     <span class="queue-patient">
                         <strong>${patientName}</strong>
-                        <small>${appointmentTime}${entry.is_walk_in ? ' · Walk-in' : ' · Appointment'}</small>
+                        <small>${appointmentTime}</small>
                     </span>
                     <span class="queue-status queue-status-${entry.queue_status}">${status}</span>
                     <span class="queue-actions">${actions}</span>
@@ -601,6 +590,13 @@ const app = {
                     ${serving
                         ? `<h3>${formatNumber(serving)} · ${servingName}</h3><p>${components.escapeHtml(String(serving.appointment_time || '').slice(0, 5))}</p>`
                         : '<h3>No patient is being served</h3><p>Start serving a waiting patient to show them here.</p>'}
+                    ${serving && canUpdate ? `
+                        <div class="queue-actions queue-current-serving-actions">
+                            <button class="action-btn btn-edit" onclick="app.changeQueueStatus(${Number(serving.id)}, 'completed')">Complete</button>
+                            <button class="action-btn btn-delete" onclick="app.changeQueueStatus(${Number(serving.id)}, 'skipped')">Skip</button>
+                            <button class="action-btn btn-delete" onclick="app.changeQueueStatus(${Number(serving.id)}, 'cancelled')">Cancel</button>
+                        </div>
+                    ` : ''}
                 </div>
                 <i class="fas fa-user-doctor" aria-hidden="true"></i>
             </section>
@@ -613,11 +609,11 @@ const app = {
                 </div>
             </section>
             <section class="queue-list-section">
-                <h3>Completed and skipped</h3>
+                <h3>Completed, skipped, and cancelled</h3>
                 <div class="queue-entry-list">
                     ${history.length
                         ? history.map((entry) => renderEntry(entry, false)).join('')
-                        : '<p class="queue-empty-state">No completed or skipped patients.</p>'}
+                        : '<p class="queue-empty-state">No completed, skipped, or cancelled patients.</p>'}
                 </div>
             </section>
         `;
@@ -641,29 +637,6 @@ const app = {
             display.innerHTML = this.renderQueueDisplay(queue, dateInput.value);
         } catch (error) {
             display.innerHTML = `<div class="error">Error refreshing queue: ${components.escapeHtml(error.message)}</div>`;
-        }
-    },
-
-    async registerQueueWalkIn() {
-        const patientId = document.getElementById('queueWalkInPatient').value;
-        const doctorId = document.getElementById('queueWalkInDoctor').value;
-        if (!patientId || !doctorId) {
-            alert('Select a registered patient and doctor.');
-            return;
-        }
-
-        try {
-            const result = await api.registerQueueWalkIn({
-                patient_id: Number(patientId),
-                doctor_id: Number(doctorId),
-            });
-            document.getElementById('queueDoctor').value = doctorId;
-            const now = new Date();
-            document.getElementById('queueDate').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-            alert(`Walk-in registered. Queue number: Q${String(result.appointment.queue_number).padStart(3, '0')}.`);
-            await this.refreshQueueDisplay();
-        } catch (error) {
-            alert(`Could not register walk-in: ${error.message}`);
         }
     },
 
@@ -801,26 +774,19 @@ const app = {
             if (role === 'admin') {
                 return this.renderAdminAppointments(appointments);
             }
+            if (isDoctor) {
+                return this.renderDoctorAppointments(appointments);
+            }
 
-            const renderActions = isDoctor
-                ? (row) => row.status === 'pending' ? `
-                    <button class="action-btn btn-edit" onclick="app.decideAppointment(${row.id}, 'approved')">Approve</button>
-                    <button class="action-btn btn-delete" onclick="app.decideAppointment(${row.id}, 'rejected')">Reject</button>
-                ` : ''
-                : (row) => ['pending', 'approved'].includes(row.status)
-                    ? `<button class="action-btn btn-delete" onclick="app.cancelAppointment(${row.id})">Cancel</button>`
-                    : '';
-
-            const columns = isDoctor
-                ? ['appointment_date', 'appointment_time', 'patient_first_name', 'patient_last_name', 'patient_email', 'patient_contact_number', 'status', 'queue_number', 'queue_status', 'notes']
-                :
-                    ['appointment_date', 'appointment_time', 'doctor_first_name', 'doctor_last_name', 'specialization', 'status', 'queue_number', 'queue_status', 'rejection_reason', 'notes'];
+            const renderActions = (row) => ['pending', 'approved'].includes(row.status)
+                ? `<button class="action-btn btn-delete" onclick="app.cancelAppointment(${row.id})">Cancel</button>`
+                : '';
 
             return `
-                ${!isDoctor ? `<button class="btn-add" onclick="app.showBookAppointmentModal()">+ Book New Appointment</button>` : ''}
+                <button class="btn-add" onclick="app.showBookAppointmentModal()">+ Book New Appointment</button>
                 <div class="data-table">
                     ${components.renderTable(
-                        columns,
+                        ['appointment_date', 'appointment_time', 'doctor_first_name', 'doctor_last_name', 'specialization', 'status', 'queue_number', 'queue_status', 'rejection_reason', 'notes'],
                         appointments,
                         renderActions
                     )}
@@ -829,6 +795,207 @@ const app = {
         } catch (error) {
             return `<div class="error">Error loading appointments: ${components.escapeHtml(error.message)}</div>`;
         }
+    },
+
+    renderDoctorAppointments(appointments) {
+        const statusOptions = [
+            ['pending', 'Pending'],
+            ['approved', 'Approved'],
+            ['rejected', 'Rejected'],
+            ['completed', 'Completed'],
+            ['cancelled', 'Cancelled'],
+        ];
+
+        setTimeout(() => {
+            const searchInput = document.getElementById('appointmentSearch');
+            const statusFilter = document.getElementById('appointmentStatusFilter');
+            const dateFilter = document.getElementById('appointmentDateFilter');
+            const clearButton = document.getElementById('clearAppointmentFilters');
+            const results = document.getElementById('appointmentResults');
+            if (!searchInput || !statusFilter || !dateFilter || !clearButton || !results) return;
+
+            const updateResults = () => {
+                const searchText = searchInput.value.trim().toLowerCase();
+                const selectedStatus = statusFilter.value;
+                const selectedDate = dateFilter.value;
+                const filteredAppointments = appointments.filter((appointment) => {
+                    const appointmentDate = String(appointment.appointment_date || '').slice(0, 10);
+                    const patientName = `${appointment.patient_first_name || ''} ${appointment.patient_last_name || ''}`;
+                    const searchableText = [
+                        appointment.id,
+                        patientName,
+                        appointment.patient_email,
+                        appointment.patient_contact_number,
+                        appointment.appointment_date,
+                        appointment.appointment_time,
+                        appointment.status,
+                        appointment.queue_number,
+                        appointment.queue_status,
+                        appointment.notes,
+                        appointment.rejection_reason,
+                    ].join(' ').toLowerCase();
+
+                    return (!searchText || searchableText.includes(searchText)) &&
+                        (!selectedStatus || appointment.status === selectedStatus) &&
+                        (!selectedDate || appointmentDate === selectedDate);
+                });
+                results.innerHTML = this.renderDoctorAppointmentResults(filteredAppointments, appointments.length);
+            };
+
+            searchInput.addEventListener('input', updateResults);
+            statusFilter.addEventListener('change', updateResults);
+            dateFilter.addEventListener('change', updateResults);
+            clearButton.addEventListener('click', () => {
+                searchInput.value = '';
+                statusFilter.value = '';
+                dateFilter.value = '';
+                updateResults();
+                searchInput.focus();
+            });
+        }, 0);
+
+        return `
+            <section class="appointment-management" aria-labelledby="appointment-management-heading">
+                <header class="appointment-management-header">
+                    <div>
+                        <p class="appointment-eyebrow">DOCTOR WORKSPACE</p>
+                        <h2 id="appointment-management-heading">My appointments</h2>
+                        <p>Review patient details, manage requests, and follow queue status.</p>
+                    </div>
+                </header>
+                <section class="appointment-toolbar" aria-label="Search and filter appointments">
+                    <label class="appointment-search-field" for="appointmentSearch">
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                        <input id="appointmentSearch" type="search" aria-label="Search appointments" placeholder="Search patient, ID, or notes" autocomplete="off">
+                    </label>
+                    <label class="appointment-filter-field" for="appointmentStatusFilter">
+                        <span>Status</span>
+                        <select id="appointmentStatusFilter">
+                            <option value="">All statuses</option>
+                            ${statusOptions.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}
+                        </select>
+                    </label>
+                    <label class="appointment-filter-field" for="appointmentDateFilter">
+                        <span>Appointment date</span>
+                        <input id="appointmentDateFilter" type="date">
+                    </label>
+                    <button id="clearAppointmentFilters" class="appointment-clear-filters" type="button">
+                        <i class="fas fa-rotate-left" aria-hidden="true"></i> Clear filters
+                    </button>
+                </section>
+                <div id="appointmentResults" class="appointment-results" aria-live="polite" aria-relevant="all">
+                    ${this.renderDoctorAppointmentResults(appointments, appointments.length)}
+                </div>
+            </section>
+        `;
+    },
+
+    renderDoctorAppointmentResults(appointments, totalAppointments) {
+        if (totalAppointments === 0) {
+            return `
+                <div class="appointment-empty-state">
+                    <span class="appointment-empty-icon"><i class="fas fa-calendar-xmark" aria-hidden="true"></i></span>
+                    <h3>No appointments yet</h3>
+                    <p>Appointments assigned to you will appear here.</p>
+                </div>
+            `;
+        }
+        if (appointments.length === 0) {
+            return `
+                <div class="appointment-empty-state appointment-no-results">
+                    <span class="appointment-empty-icon"><i class="fas fa-magnifying-glass" aria-hidden="true"></i></span>
+                    <h3>No matching appointments</h3>
+                    <p>Try changing your search terms or filters.</p>
+                </div>
+            `;
+        }
+
+        const statusLabels = {
+            pending: 'Pending',
+            approved: 'Approved',
+            rejected: 'Rejected',
+            completed: 'Completed',
+            cancelled: 'Cancelled',
+        };
+        const queueStatuses = ['waiting', 'serving', 'completed', 'skipped', 'cancelled'];
+        const formatDate = (value) => {
+            const dateValue = String(value || '').slice(0, 10);
+            const date = new Date(`${dateValue}T00:00:00`);
+            return Number.isNaN(date.getTime())
+                ? components.escapeHtml(dateValue || '—')
+                : components.escapeHtml(date.toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                }));
+        };
+        const formatTime = (value) => {
+            const [hours, minutes] = String(value || '').slice(0, 5).split(':').map(Number);
+            if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return components.escapeHtml(value || '—');
+            const hour = hours % 12 || 12;
+            return `${hour}:${String(minutes).padStart(2, '0')} ${hours >= 12 ? 'PM' : 'AM'}`;
+        };
+
+        return `
+            <p class="appointment-results-summary" role="status">
+                Showing <strong>${appointments.length}</strong> of <strong>${totalAppointments}</strong> appointments
+            </p>
+            <div class="appointment-table-wrap">
+                <table class="appointment-table appointment-table-doctor">
+                    <caption class="appointment-table-caption">Your appointments and patient queue details</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Date &amp; time</th>
+                            <th scope="col">Patient</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Queue</th>
+                            <th scope="col">Notes</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${appointments.map((appointment) => {
+                            const patientName = `${appointment.patient_first_name || ''} ${appointment.patient_last_name || ''}`.trim() || 'Unknown patient';
+                            const status = Object.prototype.hasOwnProperty.call(statusLabels, appointment.status)
+                                ? appointment.status
+                                : 'unknown';
+                            const statusLabel = statusLabels[status] || 'Unknown';
+                            const queueStatus = queueStatuses.includes(appointment.queue_status)
+                                ? appointment.queue_status
+                                : null;
+                            const queueDetails = appointment.queue_number
+                                ? `#${appointment.queue_number}${queueStatus ? ` · ${queueStatus.charAt(0).toUpperCase()}${queueStatus.slice(1)}` : ''}`
+                                : '—';
+                            const notes = appointment.rejection_reason
+                                ? `Rejection reason: ${appointment.rejection_reason}`
+                                : appointment.notes || '—';
+                            const actions = status === 'pending'
+                                ? `
+                                    <div class="appointment-actions">
+                                        <button class="appointment-action appointment-action-edit" type="button" onclick="app.decideAppointment(${Number(appointment.id)}, 'approved')"><i class="fas fa-check" aria-hidden="true"></i><span>Approve</span></button>
+                                        <button class="appointment-action appointment-action-cancel" type="button" onclick="app.decideAppointment(${Number(appointment.id)}, 'rejected')"><i class="fas fa-xmark" aria-hidden="true"></i><span>Reject</span></button>
+                                    </div>
+                                `
+                                : '—';
+                            return `
+                                <tr>
+                                    <td data-label="Date &amp; time">
+                                        <span class="appointment-date-value">${formatDate(appointment.appointment_date)}</span>
+                                        <span class="appointment-time-value">${formatTime(appointment.appointment_time)}</span>
+                                        <span class="appointment-id-value">#${components.escapeHtml(appointment.id)}</span>
+                                    </td>
+                                    <td data-label="Patient"><span class="appointment-person-name">${components.escapeHtml(patientName)}</span></td>
+                                    <td data-label="Status"><span class="appointment-status-badge status-${status}">${statusLabel}</span></td>
+                                    <td data-label="Queue"><span class="appointment-queue-value">${components.escapeHtml(queueDetails)}</span></td>
+                                    <td data-label="Notes"><span class="appointment-notes-value" title="${components.escapeHtml(notes)}">${components.escapeHtml(notes)}</span></td>
+                                    <td class="appointment-actions-cell" data-label="Actions">${actions}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
     },
 
     renderAdminAppointments(appointments) {
@@ -1012,7 +1179,11 @@ const app = {
                             if (['pending', 'approved'].includes(appointment.status)) {
                                 actions.push(`<button class="appointment-action appointment-action-cancel" type="button" onclick="app.cancelAppointment(${id})"><i class="fas fa-ban" aria-hidden="true"></i><span>Cancel</span></button>`);
                             }
-                            if (appointment.status === 'approved') {
+                            if (
+                                window.currentUser.role === 'admin'
+                                && ['approved', 'completed'].includes(appointment.status)
+                                && !appointment.has_medical_record
+                            ) {
                                 actions.push(`<button class="appointment-action appointment-action-record" type="button" onclick="adminView.showAddMedicalRecordModal(${id}, ${Number(appointment.patient_id)}, ${Number(appointment.doctor_id)})"><i class="fas fa-notes-medical" aria-hidden="true"></i><span>Add record</span></button>`);
                             }
                             return `

@@ -7,40 +7,44 @@ CREATE OR REPLACE PROCEDURE clinicease_queue_get_patient(
 LANGUAGE plpgsql
 AS $procedure$
 BEGIN
-    SELECT COALESCE(jsonb_agg(to_jsonb(row_data) ORDER BY row_data.appointment_date, row_data.appointment_time), '[]'::jsonb)
+    PERFORM fn_expire_old_patient_queue_entries();
+
+    SELECT COALESCE(jsonb_agg(to_jsonb(row_data) ORDER BY row_data.appointment_date, row_data.queue_number), '[]'::jsonb)
       INTO result
       FROM (
           SELECT a.id, a.doctor_id, a.appointment_date, a.appointment_time,
-                 a.status AS appointment_status, a.queue_number, a.queue_status,
-                 a.is_walk_in,
+                 a.status AS appointment_status, q.queue_number, q.status AS queue_status,
                  d.first_name AS doctor_first_name, d.last_name AS doctor_last_name,
                  d.specialization,
                  (
                      SELECT serving.queue_number
-                       FROM appointments serving
-                      WHERE serving.doctor_id = a.doctor_id
-                        AND serving.appointment_date = a.appointment_date
-                        AND serving.status = 'approved'
-                        AND serving.queue_status = 'serving'
-                        AND serving.is_deleted = FALSE
+                       FROM patient_queue_entries serving
+                       JOIN appointments serving_appointment
+                         ON serving_appointment.id = serving.appointment_id
+                      WHERE serving.doctor_id = q.doctor_id
+                        AND serving.queue_date = q.queue_date
+                        AND serving.status = 'serving'
+                        AND serving_appointment.status = 'approved'
+                        AND serving_appointment.is_deleted = FALSE
                       LIMIT 1
                  ) AS current_serving_number,
-                 CASE WHEN a.queue_status = 'waiting' THEN (
+                 CASE WHEN q.status = 'waiting' THEN (
                      SELECT COUNT(*)::INTEGER
-                       FROM appointments ahead
-                      WHERE ahead.doctor_id = a.doctor_id
-                        AND ahead.appointment_date = a.appointment_date
-                        AND ahead.status = 'approved'
-                        AND ahead.queue_status = 'waiting'
-                        AND ahead.queue_number < a.queue_number
-                        AND ahead.is_deleted = FALSE
+                       FROM patient_queue_entries ahead
+                       JOIN appointments ahead_appointment
+                         ON ahead_appointment.id = ahead.appointment_id
+                      WHERE ahead.doctor_id = q.doctor_id
+                        AND ahead.queue_date = q.queue_date
+                        AND ahead.status = 'waiting'
+                        AND ahead.queue_number < q.queue_number
+                        AND ahead_appointment.status = 'approved'
+                        AND ahead_appointment.is_deleted = FALSE
                  ) ELSE 0 END AS patients_waiting_ahead
             FROM appointments a
+            JOIN patient_queue_entries q ON q.appointment_id = a.id
             JOIN doctors d ON d.id = a.doctor_id
            WHERE a.patient_id = p_patient_id
-             AND a.queue_number IS NOT NULL
-             AND a.queue_status IS NOT NULL
-             AND a.status IN ('approved', 'completed')
+             AND a.status IN ('approved', 'completed', 'cancelled')
              AND a.is_deleted = FALSE
       ) row_data;
 END;

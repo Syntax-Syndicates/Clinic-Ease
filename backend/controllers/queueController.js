@@ -2,7 +2,7 @@ const queueModel = require('../models/queueModel');
 const { parseDate } = require('../utils/appointmentAvailability');
 
 const validId = (value) => /^[1-9]\d*$/.test(String(value)) && Number.isSafeInteger(Number(value));
-const queueStatuses = ['waiting', 'serving', 'completed', 'skipped'];
+const queueStatuses = ['waiting', 'serving', 'completed', 'skipped', 'cancelled'];
 
 const today = () => {
     const date = new Date();
@@ -45,37 +45,13 @@ const getPatientQueue = async (req, res) => {
     }
 };
 
-const registerWalkIn = async (req, res) => {
-    const { patient_id, doctor_id } = req.body;
-    if (!validId(patient_id) || !validId(doctor_id)) {
-        return res.status(400).json({ error: 'patient_id and doctor_id must be positive integers.' });
-    }
-
-    try {
-        const appointment = await queueModel.registerWalkIn(Number(patient_id), Number(doctor_id));
-        res.status(201).json({ message: 'Walk-in added to the patient queue.', appointment });
-    } catch (error) {
-        if (error.code === 'P0002' && error.detail === 'PATIENT_NOT_FOUND') {
-            return res.status(404).json({ error: 'Patient not found.' });
-        }
-        if (error.detail === 'DOCTOR_UNAVAILABLE') {
-            return res.status(404).json({ error: 'Doctor not found or is not accepting patients.' });
-        }
-        if (error.code === '23503') {
-            return res.status(400).json({ error: 'The selected patient or doctor does not exist.' });
-        }
-        console.error(error);
-        return res.status(500).json({ error: 'Failed to register walk-in patient.' });
-    }
-};
-
 const updateQueueStatus = async (req, res) => {
     const { status, doctor_id } = req.body;
     if (!validId(req.params.id)) {
         return res.status(400).json({ error: 'Appointment ID must be a positive integer.' });
     }
     if (!queueStatuses.includes(status)) {
-        return res.status(400).json({ error: 'Queue status must be waiting, serving, completed, or skipped.' });
+        return res.status(400).json({ error: 'Queue status must be waiting, serving, completed, skipped, or cancelled.' });
     }
     const doctorId = req.user.role === 'doctor' ? req.user.doctorId : doctor_id;
     if (!validId(doctorId)) {
@@ -83,7 +59,12 @@ const updateQueueStatus = async (req, res) => {
     }
 
     try {
-        const result = await queueModel.updateQueueStatus(Number(req.params.id), Number(doctorId), status);
+        const result = await queueModel.updateQueueStatus(
+            Number(req.params.id),
+            Number(doctorId),
+            status,
+            req.user.id
+        );
         if (result === 'not_found') return res.status(404).json({ error: 'Queue entry not found.' });
         if (result === 'forbidden') return res.status(403).json({ error: "You cannot manage another doctor's queue." });
         if (result === 'not_in_queue') return res.status(409).json({ error: 'This appointment is not active in the queue.' });
@@ -104,6 +85,5 @@ const updateQueueStatus = async (req, res) => {
 module.exports = {
     getQueue,
     getPatientQueue,
-    registerWalkIn,
     updateQueueStatus,
 };
