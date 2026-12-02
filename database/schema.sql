@@ -77,7 +77,6 @@ CREATE TABLE appointments (
     status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'completed', 'cancelled')),
     notes TEXT,
     rejection_reason TEXT,
-    is_walk_in BOOLEAN NOT NULL DEFAULT FALSE,
     is_deleted BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

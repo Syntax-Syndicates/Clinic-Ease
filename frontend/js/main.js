@@ -384,7 +384,6 @@ const app = {
             const doctors = isAdmin
                 ? (await api.getDoctors()).filter((doctor) => doctor.is_active !== false)
                 : [];
-            const patients = isAdmin ? await api.getPatients() : [];
             const now = new Date();
             const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             const initialDoctorId = isAdmin ? doctors[0]?.id : null;
@@ -396,11 +395,6 @@ const app = {
                     Dr. ${components.escapeHtml(doctor.first_name)} ${components.escapeHtml(doctor.last_name)}
                 </option>
             `).join('');
-            const patientOptions = patients.map((patient) => `
-                <option value="${Number(patient.id)}">
-                    ${components.escapeHtml(patient.first_name)} ${components.escapeHtml(patient.last_name)}
-                </option>
-            `).join('');
 
             if (this.viewLoadId === viewLoadId) {
                 this.queueRefreshTimer = setTimeout(() => {
@@ -408,10 +402,6 @@ const app = {
                     if (!document.getElementById('queueDisplay')) return;
                     document.getElementById('queueDate')?.addEventListener('change', () => this.refreshQueueDisplay());
                     document.getElementById('queueDoctor')?.addEventListener('change', () => this.refreshQueueDisplay());
-                    document.getElementById('queueWalkInForm')?.addEventListener('submit', (event) => {
-                        event.preventDefault();
-                        this.registerQueueWalkIn();
-                    });
                     this.queueRefreshTimer = setInterval(() => this.refreshQueueDisplay(), 10000);
                 }, 0);
             }
@@ -434,22 +424,6 @@ const app = {
                         ` : ''}
                         <label class="queue-field"><span>Queue date</span><input id="queueDate" type="date" value="${today}" required></label>
                     </div>
-                    ${isAdmin ? `
-                        <form id="queueWalkInForm" class="queue-walk-in-panel">
-                            <h3>Register walk-in</h3>
-                            <label class="queue-field"><span>Registered patient</span>
-                                <select id="queueWalkInPatient" required>
-                                    <option value="">Select a patient</option>${patientOptions}
-                                </select>
-                            </label>
-                            <label class="queue-field"><span>Doctor</span>
-                                <select id="queueWalkInDoctor" required>
-                                    <option value="">Select a doctor</option>${doctorOptions}
-                                </select>
-                            </label>
-                            <button class="btn-primary" type="submit" ${!doctors.length || !patients.length ? 'disabled' : ''}>Add to today's queue</button>
-                        </form>
-                    ` : ''}
                     <div id="queueDisplay">${this.renderQueueDisplay(queue, today)}</div>
                 </section>
             `;
@@ -598,7 +572,7 @@ const app = {
                     <strong class="queue-number">${formatNumber(entry)}</strong>
                     <span class="queue-patient">
                         <strong>${patientName}</strong>
-                        <small>${appointmentTime}${entry.is_walk_in ? ' · Walk-in' : ' · Appointment'}</small>
+                        <small>${appointmentTime}</small>
                     </span>
                     <span class="queue-status queue-status-${entry.queue_status}">${status}</span>
                     <span class="queue-actions">${actions}</span>
@@ -663,29 +637,6 @@ const app = {
             display.innerHTML = this.renderQueueDisplay(queue, dateInput.value);
         } catch (error) {
             display.innerHTML = `<div class="error">Error refreshing queue: ${components.escapeHtml(error.message)}</div>`;
-        }
-    },
-
-    async registerQueueWalkIn() {
-        const patientId = document.getElementById('queueWalkInPatient').value;
-        const doctorId = document.getElementById('queueWalkInDoctor').value;
-        if (!patientId || !doctorId) {
-            alert('Select a registered patient and doctor.');
-            return;
-        }
-
-        try {
-            const result = await api.registerQueueWalkIn({
-                patient_id: Number(patientId),
-                doctor_id: Number(doctorId),
-            });
-            document.getElementById('queueDoctor').value = doctorId;
-            const now = new Date();
-            document.getElementById('queueDate').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-            alert(`Walk-in registered. Queue number: Q${String(result.appointment.queue_number).padStart(3, '0')}.`);
-            await this.refreshQueueDisplay();
-        } catch (error) {
-            alert(`Could not register walk-in: ${error.message}`);
         }
     },
 

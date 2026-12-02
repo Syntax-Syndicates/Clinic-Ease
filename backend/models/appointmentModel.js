@@ -2,7 +2,6 @@ const callProcedure = require('../db/callProcedure');
 const {
     AvailabilityError,
     assertAppointmentAvailableBySchedule,
-    assertDoctorWorkingAt: validateDoctorWorkingAt,
     getAvailableSlots,
     hasOverlap,
     SLOT_DURATION_MINUTES,
@@ -79,24 +78,6 @@ const assertSlotAvailable = async (
     )) {
         throw new AvailabilityError('The selected appointment slot is no longer available.', 409);
     }
-};
-
-const assertDoctorWorkingAt = async (doctorId, appointmentDate, appointmentTime) => {
-    const inputs = await getAvailabilityInputs(doctorId, appointmentDate);
-    if (!inputs) {
-        throw new AvailabilityError('Doctor not found or is not accepting patients.', 404);
-    }
-
-    validateDoctorWorkingAt(
-        inputs.schedule_configured ? inputs.working_hours : inputs.schedule,
-        appointmentDate,
-        appointmentTime,
-        new Date(),
-        {
-            appointmentDurationMinutes: Number(inputs.appointment_duration_minutes) || SLOT_DURATION_MINUTES,
-            unavailableDates: inputs.unavailable_dates || [],
-        }
-    );
 };
 
 const mapProcedureError = (error) => {
@@ -187,7 +168,6 @@ module.exports = {
     getAppointmentsByDoctorId,
     getAppointmentById,
     getAppointmentAvailability,
-    assertDoctorWorkingAt,
     createAppointment,
     updateAppointment,
     decideAppointment,

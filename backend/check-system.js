@@ -20,7 +20,6 @@ const requiredColumns = [
     ['doctors', 'schedule_configured'],
     ['doctors', 'appointment_duration_minutes'],
     ['appointments', 'appointment_duration_minutes'],
-    ['appointments', 'is_walk_in'],
     ['patient_queue_entries', 'appointment_id'],
     ['patient_queue_entries', 'queue_date'],
     ['patient_queue_entries', 'queue_number'],
@@ -41,7 +40,6 @@ const requiredProcedures = [
     'clinicease_appointment_update',
     'clinicease_queue_list',
     'clinicease_queue_get_patient',
-    'clinicease_queue_register_walk_in',
     'clinicease_queue_update_status',
     'clinicease_doctor_create',
     'clinicease_doctor_delete',
@@ -78,7 +76,6 @@ const requiredProcedureInputCounts = {
     clinicease_appointment_decide: 5,
     clinicease_appointment_update: 9,
     clinicease_medical_record_create: 8,
-    clinicease_queue_register_walk_in: 3,
     clinicease_queue_update_status: 4,
 };
 
@@ -140,7 +137,6 @@ async function checkSystem() {
         if (missingColumns.some((column) =>
             column.startsWith('patient_queue_entries.')
             || column.startsWith('patient_queue_history.')
-            || column === 'appointments.is_walk_in'
         )) {
             missingMigrations.push('database/patient_queue_management.sql');
         }
@@ -197,6 +193,28 @@ async function checkSystem() {
         throw new Error(
             `Database has outdated stored procedure signatures: ${staleProcedures.join(', ')}. `
             + 'Reapply the corresponding SQL files in database/Stored-Procedures.'
+        );
+    }
+
+    const obsoleteWalkInResult = await client.query(
+        `SELECT EXISTS (
+             SELECT 1
+             FROM information_schema.routines
+             WHERE routine_schema = 'public'
+               AND routine_type = 'PROCEDURE'
+               AND routine_name = 'clinicease_queue_register_walk_in'
+         ) AS has_walk_in_procedure,
+         EXISTS (
+             SELECT 1
+             FROM information_schema.columns
+             WHERE table_schema = 'public'
+               AND table_name = 'appointments'
+               AND column_name = 'is_walk_in'
+         ) AS has_walk_in_column`
+    );
+    if (obsoleteWalkInResult.rows[0].has_walk_in_procedure || obsoleteWalkInResult.rows[0].has_walk_in_column) {
+        throw new Error(
+            'Database still has walk-in registration objects. Apply database/remove_walk_in.sql.'
         );
     }
 

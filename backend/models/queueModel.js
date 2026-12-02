@@ -6,13 +6,6 @@ const getQueue = (doctorId, queueDate) =>
 const getPatientQueue = (patientId) =>
     callProcedure('CALL clinicease_queue_get_patient($1, NULL)', [patientId]);
 
-const registerWalkIn = (patientId, doctorId, actorUserId) =>
-    callProcedure('CALL clinicease_queue_register_walk_in($1, $2, $3, NULL)', [
-        patientId,
-        doctorId,
-        actorUserId,
-    ]);
-
 const updateQueueStatus = async (appointmentId, doctorId, queueStatus, actorUserId) => {
     try {
         return await callProcedure(
@@ -30,6 +23,5 @@ const updateQueueStatus = async (appointmentId, doctorId, queueStatus, actorUser
 module.exports = {
     getQueue,
     getPatientQueue,
-    registerWalkIn,
     updateQueueStatus,
 };

@@ -1,9 +1,6 @@
 -- Apply after appointment and doctor-schedule migrations. Queue numbers are
--- allocated clinic-wide per date in approval/registration order.
+-- allocated clinic-wide per date in approval order.
 BEGIN;
-
-ALTER TABLE appointments
-    ADD COLUMN IF NOT EXISTS is_walk_in BOOLEAN NOT NULL DEFAULT FALSE;
 
 DROP TRIGGER IF EXISTS appointments_normalize_queue ON appointments;
 DROP TRIGGER IF EXISTS appointments_enqueue_approved ON appointments;
@@ -68,8 +65,8 @@ BEGIN
           FROM information_schema.columns
          WHERE table_schema = 'public'
            AND table_name = 'appointments'
-           AND column_name IN ('queue_number', 'queue_status', 'is_walk_in')
-    ) = 3 THEN
+           AND column_name IN ('queue_number', 'queue_status')
+    ) = 2 THEN
         EXECUTE $copy$
             INSERT INTO patient_queue_entries (
                 appointment_id, doctor_id, queue_date, queue_number, status, assigned_at

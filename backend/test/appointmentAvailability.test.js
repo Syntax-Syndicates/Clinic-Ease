@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const {
     AvailabilityError,
     assertAppointmentAvailableBySchedule,
-    assertDoctorWorkingAt,
     getAvailableSlots,
     hasOverlap,
     parseTime,
@@ -62,28 +61,6 @@ test('rejects times outside the schedule and past same-day times', () => {
         () => assertAppointmentAvailableBySchedule('Mon-Fri 08:00-17:00', '2026-11-11', '11:30', now),
         /future/
     );
-});
-
-test('allows walk-ins only during the doctor schedule, without requiring slot alignment', () => {
-    assert.doesNotThrow(() => assertDoctorWorkingAt(
-        'Mon-Fri 08:00-17:00',
-        '2026-11-16',
-        '09:15',
-        now
-    ));
-    assert.throws(() => assertDoctorWorkingAt(
-        'Mon-Fri 08:00-17:00',
-        '2026-11-28',
-        '09:15',
-        now
-    ), /not scheduled to accept walk-ins/);
-    assert.throws(() => assertDoctorWorkingAt(
-        'Mon-Fri 08:00-17:00',
-        '2026-11-16',
-        '16:45',
-        now,
-        { appointmentDurationMinutes: 30 }
-    ), /not scheduled to accept walk-ins/);
 });
 
 test('detects overlapping appointment intervals', () => {

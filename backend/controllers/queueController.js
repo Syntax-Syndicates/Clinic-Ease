@@ -1,6 +1,5 @@
 const queueModel = require('../models/queueModel');
-const appointmentModel = require('../models/appointmentModel');
-const { AvailabilityError, parseDate } = require('../utils/appointmentAvailability');
+const { parseDate } = require('../utils/appointmentAvailability');
 
 const validId = (value) => /^[1-9]\d*$/.test(String(value)) && Number.isSafeInteger(Number(value));
 const queueStatuses = ['waiting', 'serving', 'completed', 'skipped', 'cancelled'];
@@ -46,45 +45,6 @@ const getPatientQueue = async (req, res) => {
     }
 };
 
-const registerWalkIn = async (req, res) => {
-    const { patient_id, doctor_id } = req.body;
-    if (!validId(patient_id) || !validId(doctor_id)) {
-        return res.status(400).json({ error: 'patient_id and doctor_id must be positive integers.' });
-    }
-
-    try {
-        await appointmentModel.assertDoctorWorkingAt(
-            Number(doctor_id),
-            today(),
-            new Date().toTimeString().slice(0, 5)
-        );
-        const appointment = await queueModel.registerWalkIn(
-            Number(patient_id),
-            Number(doctor_id),
-            req.user.id
-        );
-        res.status(201).json({ message: 'Walk-in added to the patient queue.', appointment });
-    } catch (error) {
-        if (error.code === 'P0002' && error.detail === 'PATIENT_NOT_FOUND') {
-            return res.status(404).json({ error: 'Patient not found.' });
-        }
-        if (error instanceof AvailabilityError) {
-            return res.status(error.status).json({ error: error.message });
-        }
-        if (error.detail === 'DOCTOR_UNAVAILABLE') {
-            return res.status(404).json({ error: 'Doctor not found or is not accepting patients.' });
-        }
-        if (error.detail === 'DOCTOR_OUTSIDE_SCHEDULE') {
-            return res.status(409).json({ error: 'The doctor is not scheduled to accept walk-ins at this time.' });
-        }
-        if (error.code === '23503') {
-            return res.status(400).json({ error: 'The selected patient or doctor does not exist.' });
-        }
-        console.error(error);
-        return res.status(500).json({ error: 'Failed to register walk-in patient.' });
-    }
-};
-
 const updateQueueStatus = async (req, res) => {
     const { status, doctor_id } = req.body;
     if (!validId(req.params.id)) {
@@ -125,6 +85,5 @@ const updateQueueStatus = async (req, res) => {
 module.exports = {
     getQueue,
     getPatientQueue,
-    registerWalkIn,
     updateQueueStatus,
 };

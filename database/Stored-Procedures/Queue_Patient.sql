@@ -14,7 +14,6 @@ BEGIN
       FROM (
           SELECT a.id, a.doctor_id, a.appointment_date, a.appointment_time,
                  a.status AS appointment_status, q.queue_number, q.status AS queue_status,
-                 a.is_walk_in,
                  d.first_name AS doctor_first_name, d.last_name AS doctor_last_name,
                  d.specialization,
                  (
