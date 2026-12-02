@@ -16,10 +16,91 @@ const formatDashboardTime = (value) => {
     }).format(new Date(2000, 0, 1, hours, minutes));
 };
 
+const renderNotificationItems = (notifications) => {
+    if (!notifications.length) {
+        return '<p class="patient-notification-empty">You have no notifications yet.</p>';
+    }
+
+    return notifications.map((notification) => {
+        const status = ['approved', 'rejected', 'cancelled'].includes(notification.appointment_status)
+            ? notification.appointment_status
+            : 'unknown';
+        const appointmentDate = formatDashboardDate(notification.appointment_date, {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+        });
+        const appointmentTime = formatDashboardTime(notification.appointment_time);
+        const createdAt = notification.created_at && Number.isFinite(Date.parse(notification.created_at))
+            ? new Date(notification.created_at).toLocaleString()
+            : '';
+
+        return `
+            <article class="patient-notification-item${notification.is_read ? '' : ' is-unread'}">
+                <div class="patient-notification-item-heading">
+                    <h3>${components.escapeHtml(notification.title)}</h3>
+                    <span class="appointment-status status-${status}">${components.escapeHtml(status)}</span>
+                </div>
+                <p>${components.escapeHtml(notification.message)}</p>
+                <dl>
+                    <div><dt>Doctor</dt><dd>${components.escapeHtml(notification.doctor_name)}</dd></div>
+                    <div><dt>Date</dt><dd>${components.escapeHtml(appointmentDate)}</dd></div>
+                    <div><dt>Time</dt><dd>${components.escapeHtml(appointmentTime)}</dd></div>
+                </dl>
+                <div class="patient-notification-item-footer">
+                    <time>${components.escapeHtml(createdAt)}</time>
+                    ${notification.is_read ? '' : `
+                        <button class="patient-notification-read" type="button"
+                            data-notification-read="${components.escapeHtml(notification.id)}">
+                            Mark as read
+                        </button>
+                    `}
+                </div>
+            </article>
+        `;
+    }).join('');
+};
+
+const renderNotificationCenter = (result) => {
+    const data = result.data || {};
+    const notifications = Array.isArray(data.notifications) ? data.notifications : [];
+    const unreadCount = Number(data.unread_count) || 0;
+    const content = result.error
+        ? `<p class="patient-notification-error" role="alert">Could not load notifications: ${components.escapeHtml(result.error.message)}</p>`
+        : renderNotificationItems(notifications);
+
+    return `
+        <section class="patient-notification-center" aria-label="Patient notifications">
+            <button id="patientNotificationBell" class="patient-notification-trigger" type="button"
+                aria-expanded="false" aria-controls="patientNotificationPanel"
+                aria-label="Notifications, ${unreadCount} unread">
+                <span class="patient-notification-bell" aria-hidden="true"><i class="fas fa-bell"></i></span>
+                <span>Notification history</span>
+                <span id="patientNotificationCount" class="patient-notification-count"${unreadCount ? '' : ' hidden'}>${unreadCount}</span>
+                <i class="fas fa-chevron-down patient-notification-chevron" aria-hidden="true"></i>
+            </button>
+            <div id="patientNotificationPanel" class="patient-notification-panel" hidden>
+                <div class="patient-notification-panel-heading">
+                    <div>
+                        <p class="patient-eyebrow">APPOINTMENT UPDATES</p>
+                        <h2>Notifications</h2>
+                    </div>
+                </div>
+                <div id="patientNotificationList" class="patient-notification-list">${content}</div>
+            </div>
+        </section>
+    `;
+};
+
 const patientView = {
     async renderDashboard() {
         try {
-            const dashboard = await api.getPatientDashboard();
+            const [dashboard, notificationResult] = await Promise.all([
+                api.getPatientDashboard(),
+                api.getNotifications()
+                    .then((data) => ({ data }))
+                    .catch((error) => ({ error })),
+            ]);
             const patient = dashboard.patient;
             const appointments = dashboard.upcoming_appointments || [];
             const nextAppointment = appointments[0];
@@ -92,6 +173,7 @@ const patientView = {
                     </div>
                     <div class="patient-welcome-icon" aria-hidden="true"><i class="fas fa-heartbeat"></i></div>
                 </section>
+                ${renderNotificationCenter(notificationResult)}
                 <section class="patient-stats-grid" aria-label="Appointment statistics">
                     <article class="patient-stat-card">
                         <span class="patient-stat-icon stat-total"><i class="fas fa-calendar-alt" aria-hidden="true"></i></span>
@@ -130,6 +212,47 @@ const patientView = {
             `;
         } catch (error) {
             return `<div class="error">Error loading dashboard: ${components.escapeHtml(error.message)}</div>`;
+        }
+    },
+    bindNotifications() {
+        const bell = document.getElementById('patientNotificationBell');
+        const panel = document.getElementById('patientNotificationPanel');
+        const list = document.getElementById('patientNotificationList');
+        if (!bell || !panel || !list) return;
+
+        bell.addEventListener('click', () => {
+            panel.hidden = !panel.hidden;
+            bell.setAttribute('aria-expanded', String(!panel.hidden));
+        });
+        list.addEventListener('click', async (event) => {
+            const button = event.target.closest('[data-notification-read]');
+            if (!button) return;
+            button.disabled = true;
+            try {
+                await api.markNotificationRead(button.dataset.notificationRead);
+                await this.refreshNotifications();
+            } catch (error) {
+                button.disabled = false;
+                list.innerHTML = `<p class="patient-notification-error" role="alert">Could not update notification: ${components.escapeHtml(error.message)}</p>`;
+            }
+        });
+    },
+    async refreshNotifications() {
+        const list = document.getElementById('patientNotificationList');
+        const bell = document.getElementById('patientNotificationBell');
+        const count = document.getElementById('patientNotificationCount');
+        if (!list || !bell || !count) return;
+
+        try {
+            const data = await api.getNotifications();
+            const notifications = Array.isArray(data.notifications) ? data.notifications : [];
+            const unreadCount = Number(data.unread_count) || 0;
+            count.textContent = String(unreadCount);
+            count.hidden = unreadCount === 0;
+            bell.setAttribute('aria-label', `Notifications, ${unreadCount} unread`);
+            list.innerHTML = renderNotificationItems(notifications);
+        } catch (error) {
+            list.innerHTML = `<p class="patient-notification-error" role="alert">Could not refresh notifications: ${components.escapeHtml(error.message)}</p>`;
         }
     }
 };

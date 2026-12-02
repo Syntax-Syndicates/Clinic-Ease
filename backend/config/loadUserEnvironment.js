@@ -7,6 +7,12 @@ const userEnvironmentKeys = [
     'DB_PASSWORD',
     'DB_PORT',
     'JWT_SECRET',
+    'SMTP_HOST',
+    'SMTP_PORT',
+    'SMTP_SECURE',
+    'SMTP_USER',
+    'SMTP_PASS',
+    'SMTP_FROM',
 ];
 
 function loadUserEnvironment() {
