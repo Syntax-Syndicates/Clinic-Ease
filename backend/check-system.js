@@ -17,6 +17,8 @@ const requiredTables = [
     'doctor_unavailability',
 ];
 const requiredColumns = [
+    ['doctors', 'user_id'],
+    ['doctors', 'is_active'],
     ['doctors', 'schedule_configured'],
     ['doctors', 'appointment_duration_minutes'],
     ['appointments', 'appointment_duration_minutes'],
@@ -144,6 +146,11 @@ async function checkSystem() {
             ['doctors.schedule_configured', 'doctors.appointment_duration_minutes', 'appointments.appointment_duration_minutes'].includes(column)
         )) {
             missingMigrations.push('database/doctor_schedule_management.sql');
+        }
+        if (missingColumns.some((column) =>
+            ['doctors.user_id', 'doctors.is_active'].includes(column)
+        )) {
+            missingMigrations.push('database/appointment_booking_approval.sql');
         }
         throw new Error(
             `Database is missing required columns: ${missingColumns.join(', ')}. `
