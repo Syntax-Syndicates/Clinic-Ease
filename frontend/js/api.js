@@ -72,6 +72,10 @@ class API {
     // Patients
     getPatients() { return this.request('/patients'); }
     getPatientDashboard() { return this.request('/patients/me/dashboard'); }
+    getNotifications() { return this.request('/notifications'); }
+    markNotificationRead(id) {
+        return this.request(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' });
+    }
     getPatientById(id) { return this.request(`/patients/${id}`); }
     createPatient(data) { return this.request('/patients', { method: 'POST', body: JSON.stringify(data) }); }
     updatePatient(id, data) { return this.request(`/patients/${id}`, { method: 'PUT', body: JSON.stringify(data) }); }

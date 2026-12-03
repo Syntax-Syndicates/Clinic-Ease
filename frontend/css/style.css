@@ -1381,6 +1381,161 @@ tbody td {
     font-size: 30px;
 }
 
+.patient-notification-center {
+    margin-bottom: 20px;
+}
+
+.patient-notification-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 8px 14px;
+    border: 1px solid rgba(21, 154, 140, 0.2);
+    border-radius: 14px;
+    background: #fff;
+    color: #123047;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(17, 24, 39, 0.05);
+}
+
+.patient-notification-bell {
+    color: #128578;
+}
+
+.patient-notification-count {
+    display: inline-grid;
+    min-width: 22px;
+    height: 22px;
+    place-items: center;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #c94b3a;
+    color: #fff;
+    font-size: 11px;
+}
+
+.patient-notification-count[hidden] {
+    display: none;
+}
+
+.patient-notification-chevron {
+    color: #718096;
+    font-size: 11px;
+}
+
+.patient-notification-panel {
+    margin-top: 12px;
+    padding: 22px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 14px 34px rgba(17, 24, 39, 0.07);
+}
+
+.patient-notification-panel[hidden] {
+    display: none;
+}
+
+.patient-notification-panel-heading h2 {
+    margin: 0 0 16px;
+    color: #123047;
+    font-size: 19px;
+}
+
+.patient-notification-list {
+    display: grid;
+    gap: 12px;
+}
+
+.patient-notification-item {
+    padding: 16px;
+    border: 1px solid #e6edf1;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.patient-notification-item.is-unread {
+    border-color: rgba(21, 154, 140, 0.28);
+    background: #f5fbfa;
+}
+
+.patient-notification-item-heading,
+.patient-notification-item-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.patient-notification-item h3 {
+    margin: 0;
+    color: #123047;
+    font-size: 15px;
+}
+
+.patient-notification-item > p {
+    margin: 10px 0;
+    color: #526174;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.patient-notification-item dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin: 0;
+}
+
+.patient-notification-item dl div {
+    display: flex;
+    gap: 5px;
+    font-size: 12px;
+}
+
+.patient-notification-item dt {
+    color: #718096;
+}
+
+.patient-notification-item dd {
+    margin: 0;
+    color: #263648;
+    font-weight: 600;
+}
+
+.patient-notification-item-footer {
+    margin-top: 12px;
+}
+
+.patient-notification-item time,
+.patient-notification-empty {
+    color: #718096;
+    font-size: 12px;
+}
+
+.patient-notification-read {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #128578;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.patient-notification-read:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.patient-notification-error {
+    margin: 0;
+    color: #b54732;
+    font-size: 13px;
+}
+
 .patient-stats-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

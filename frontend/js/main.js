@@ -11,6 +11,10 @@ const app = {
             clearInterval(this.dashboardRefreshTimer);
             this.dashboardRefreshTimer = null;
         }
+        if (this.notificationRefreshTimer) {
+            clearInterval(this.notificationRefreshTimer);
+            this.notificationRefreshTimer = null;
+        }
         const container = document.getElementById('viewContainer');
         try {
             switch(view) {
@@ -24,7 +28,17 @@ const app = {
                     } else if (window.currentUser.role === 'doctor') {
                         container.innerHTML = await doctorView.renderDashboard();
                     } else {
-                        container.innerHTML = await patientView.renderDashboard();
+                        const patientDashboard = await patientView.renderDashboard();
+                        if (this.viewLoadId === viewLoadId) {
+                            container.innerHTML = patientDashboard;
+                            patientView.bindNotifications();
+                            if (document.getElementById('patientNotificationPanel')) {
+                                this.notificationRefreshTimer = setInterval(
+                                    () => patientView.refreshNotifications(),
+                                    15000
+                                );
+                            }
+                        }
                     }
                     break;
                 case 'patients':

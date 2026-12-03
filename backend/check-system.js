@@ -13,6 +13,8 @@ const requiredTables = [
     'patient_queue_entries',
     'patient_queue_daily_counters',
     'patient_queue_history',
+    'clinicease_notifications',
+    'clinicease_appointment_reminders',
     'doctor_schedules',
     'doctor_unavailability',
 ];
@@ -27,6 +29,16 @@ const requiredColumns = [
     ['patient_queue_entries', 'queue_number'],
     ['patient_queue_entries', 'status'],
     ['patient_queue_history', 'changed_by_user_id'],
+    ['clinicease_notifications', 'patient_id'],
+    ['clinicease_notifications', 'appointment_id'],
+    ['clinicease_notifications', 'event_type'],
+    ['clinicease_notifications', 'is_read'],
+    ['clinicease_notifications', 'is_visible'],
+    ['clinicease_notifications', 'email_status'],
+    ['clinicease_notifications', 'scheduled_at'],
+    ['clinicease_appointment_reminders', 'appointment_id'],
+    ['clinicease_appointment_reminders', 'scheduled_at'],
+    ['clinicease_appointment_reminders', 'status'],
 ];
 const requiredProcedures = [
     'clinicease_auth_active_doctor',
@@ -40,6 +52,11 @@ const requiredProcedures = [
     'clinicease_appointment_list_by_doctor',
     'clinicease_appointment_list_by_patient',
     'clinicease_appointment_update',
+    'clinicease_notification_list',
+    'clinicease_notification_mark_read',
+    'clinicease_notifications_enqueue_due_reminders',
+    'clinicease_notification_claim_email',
+    'clinicease_notification_finish_email',
     'clinicease_queue_list',
     'clinicease_queue_get_patient',
     'clinicease_queue_update_status',
@@ -79,6 +96,11 @@ const requiredProcedureInputCounts = {
     clinicease_appointment_update: 9,
     clinicease_medical_record_create: 8,
     clinicease_queue_update_status: 4,
+    clinicease_notification_list: 1,
+    clinicease_notification_mark_read: 2,
+    clinicease_notifications_enqueue_due_reminders: 0,
+    clinicease_notification_claim_email: 0,
+    clinicease_notification_finish_email: 3,
 };
 
 const port = process.env.PORT || 3000;
@@ -116,8 +138,13 @@ async function checkSystem() {
         const missingMigrations = missingTables.some((table) => queueTables.includes(table))
             ? ' Apply database/patient_queue_management.sql.'
             : '';
+        const notificationMigration = missingTables.some((table) =>
+            ['clinicease_notifications', 'clinicease_appointment_reminders'].includes(table)
+        )
+            ? ' Apply database/notifications.sql and database/Stored-Procedures/Notification_Procedures.sql.'
+            : '';
         throw new Error(
-            `Database is missing required tables: ${missingTables.join(', ')}.${missingMigrations}`
+            `Database is missing required tables: ${missingTables.join(', ')}.${missingMigrations}${notificationMigration}`
         );
     }
 
@@ -152,6 +179,12 @@ async function checkSystem() {
         )) {
             missingMigrations.push('database/appointment_booking_approval.sql');
         }
+        if (missingColumns.some((column) =>
+            column.startsWith('clinicease_notifications.')
+            || column.startsWith('clinicease_appointment_reminders.')
+        )) {
+            missingMigrations.push('database/notifications.sql');
+        }
         throw new Error(
             `Database is missing required columns: ${missingColumns.join(', ')}. `
             + `Apply ${missingMigrations.join(' and ')}.`
@@ -169,9 +202,30 @@ async function checkSystem() {
     const availableProcedures = new Set(procedureResult.rows.map((row) => row.routine_name));
     const missingProcedures = requiredProcedures.filter((name) => !availableProcedures.has(name));
     if (missingProcedures.length > 0) {
+        const notificationProcedures = missingProcedures.some((name) =>
+            name.startsWith('clinicease_notification')
+            || name.startsWith('clinicease_notifications_')
+        )
+            ? ' Also apply database/Stored-Procedures/Notification_Procedures.sql.'
+            : '';
         throw new Error(
             `Database is missing stored procedures: ${missingProcedures.join(', ')}. `
-            + 'Apply every SQL file in database/Stored-Procedures.'
+            + `Apply every SQL file in database/Stored-Procedures.${notificationProcedures}`
+        );
+    }
+
+    const notificationTriggerResult = await client.query(
+        `SELECT EXISTS (
+             SELECT 1
+             FROM pg_trigger
+             WHERE tgname = 'trg_clinicease_sync_appointment_notifications'
+               AND tgrelid = 'public.appointments'::regclass
+               AND NOT tgisinternal
+         ) AS installed`
+    );
+    if (!notificationTriggerResult.rows[0].installed) {
+        throw new Error(
+            'Database is missing the appointment notification trigger. Apply database/notifications.sql.'
         );
     }
 

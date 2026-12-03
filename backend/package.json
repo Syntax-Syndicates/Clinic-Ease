@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "check": "node check-system.js",
-    "test": "node --test test/appointmentAvailability.test.js test/queueController.test.js"
+    "test": "node --test test/appointmentAvailability.test.js test/queueController.test.js test/notificationController.test.js test/notificationEmail.test.js test/notificationDatabase.test.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
@@ -15,6 +15,7 @@
     "dotenv": "^16.6.1",
     "express": "^4.22.2",
     "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^7.0.10",
     "pg": "^8.21.0"
   },
   "devDependencies": {

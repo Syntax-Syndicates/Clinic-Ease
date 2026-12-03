@@ -13,6 +13,25 @@ The backend reads configuration from environment variables, so `.env` files are 
 
 At startup, the backend loads any missing settings from the current Windows user's environment, so restarting VS Code after changing them is not required.
 
+## Patient notifications and email
+
+Patients can open **Notification history** on their dashboard to see appointment approval, rejection, cancellation, and reminder updates, including the doctor, date, time, and current status. Unread notifications can be marked as read. The API uses the authenticated patient's profile ID and does not accept a patient ID from the request.
+
+For existing databases, apply `database/notifications.sql` after the core appointment schema and then run `database/Stored-Procedures/Notification_Procedures.sql`. Apply both scripts on new databases after `database/schema.sql` and the other migrations. Re-run the stored-procedure script whenever it changes. `npm run check` verifies that the notification tables and procedures exist.
+
+To enable Gmail delivery, configure these environment variables (as Windows user variables or in the backend process environment):
+
+- `SMTP_HOST=smtp.gmail.com`
+- `SMTP_PORT=465`
+- `SMTP_SECURE=true`
+- `SMTP_USER` (the clinic's Gmail address)
+- `SMTP_PASS` (a Gmail App Password, not the account password)
+- `SMTP_FROM` (optional sender name/address; defaults to `SMTP_USER`)
+
+Enable 2-Step Verification on the clinic's Google account, create an App Password, and store it only in the environment. Never commit SMTP credentials. When SMTP credentials are absent, in-system notices and reminders continue to work; email delivery is disabled. Delivery failures are logged and recorded against the outbox entry without affecting appointment updates. Failed sends are not automatically retried to avoid duplicate messages; delivery is at-most-once because SMTP cannot guarantee exactly-once behavior across a process or network failure.
+
+Approved appointments receive one reminder scheduled for exactly 24 hours before the appointment, based on the PostgreSQL server time zone. Appointments approved less than 24 hours in advance do not receive a late reminder. Pending reminders are cancelled if an appointment is rejected, cancelled, deleted, or rescheduled to less than 24 hours away. The backend worker checks due work every five seconds; actual email delivery can be delayed if the service is offline, under load, or waiting on SMTP. Run backend checks and tests with `npm --prefix backend run check` and `npm --prefix backend test`. Database behavior is tested when `NOTIFICATION_TEST_DATABASE_URL` points to a dedicated disposable PostgreSQL database whose name contains `test` or `notification`; the integration test creates and drops its own isolated schema.
+
 ## Appointment availability
 
 Doctors can manage structured working hours by weekday, consultation duration (5-240 minutes in 5-minute increments), and unavailable dates from **My Schedule**. The appointment availability endpoint returns only future slots that fit the doctor's hours and duration; unavailable dates cannot be booked. Each appointment stores the duration in effect when it is booked, so later schedule-duration changes do not alter existing bookings. Doctors with no structured schedule yet continue using their existing text schedule until they save working hours.
