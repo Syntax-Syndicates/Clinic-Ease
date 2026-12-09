@@ -3,11 +3,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ClinicEase | Smart Clinic Management System</title>
+    <link rel="icon" type="image/png" href="assets/clinicease-icon.png">
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="css/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body>
     <div class="app-container">
@@ -16,7 +16,7 @@
             <div class="login-card glassmorphism">
                 <div class="login-header">
                     <div class="logo-icon">
-                        <i class="fas fa-heartbeat"></i>
+                        <img src="assets/clinicease-icon.png" alt="">
                     </div>
                     <h1>ClinicEase</h1>
                     <p>Online Clinic Appointment & Records System</p>
@@ -80,7 +80,7 @@
         <div id="mainApp" class="main-app">
             <nav class="sidebar">
                 <div class="sidebar-header">
-                    <i class="fas fa-stethoscope"></i>
+                    <img src="assets/clinicease-icon.png" alt="">
                     <h2>ClinicEase</h2>
                 </div>
                 <ul class="nav-menu" id="navMenu">
@@ -91,7 +91,7 @@
                 </ul>
                 <div class="sidebar-footer">
                     <div class="user-info" id="userInfo"></div>
-                    <button id="logoutBtn" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                    <button id="logoutBtn" class="logout-btn" aria-label="Logout"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></button>
                 </div>
             </nav>
             <main class="main-content">

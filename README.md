@@ -1,5 +1,30 @@
 # Clinic-Ease
 
+## Desktop and Android apps
+
+The installable clients package the existing frontend and call the same ClinicEase API as the web app. Authentication, role permissions, appointments, queues, and records remain backed by the existing API and PostgreSQL database; the clients do not create a separate local database.
+
+### Configure the clinic server
+
+The backend must be reachable by the device running the app. The packaged desktop and Android apps default to `http://192.168.1.17:3000`; if the server address changes, enter the new address in the app's **Clinic server connection** section and choose **Save and test connection**. The address is saved on that device. The default web app continues to use the current site's `/api` path.
+
+The LAN setup uses HTTP directly to the backend on port `3000`; this sends credentials and clinic data without encryption and should only be used on a trusted private network. Keep PostgreSQL private. The backend already enables CORS for these clients. On the backend PC, start the API with `npm --prefix backend run start`. Reserve `192.168.1.17` in the router. From an Administrator PowerShell window, run `.\deployment\Allow-ClinicEaseHttp.ps1` to allow inbound TCP `3000` only from the local subnet on Private networks. Change the Windows network profile to Private only if this is a trusted network. The desktop build defaults to `http://192.168.1.17:3000`; edit `desktop/preload.js` if the server address changes.
+
+For the current LAN setup, `deployment/Caddyfile` serves HTTPS on `192.168.1.17` and proxies to the backend on port `3000`. Reserve that address in the router. Start Caddy on the backend PC with `& "$env:USERPROFILE\Caddy\caddy.exe" run --config .\deployment\Caddyfile`. From an Administrator PowerShell window, run `.\deployment\Allow-ClinicEaseHttps.ps1` to allow inbound TCP `443` only from the local subnet on Private networks. Copy Caddy's public local root certificate (`%APPDATA%\Caddy\pki\authorities\local\root.crt`) to `deployment/root.crt` on this project, then copy `deployment/root.crt` and `deployment/Trust-ClinicEaseRoot.ps1` to each trusted client PC and run the script there; never copy the CA private key. The Windows desktop build defaults to `https://192.168.1.17`; edit `desktop/preload.js` and `deployment/Caddyfile` together if the server address changes.
+
+### Build installers on Windows
+
+Install Node.js, a Java JDK, and Android Studio with the Android SDK and platform tools. Then install project dependencies with `npm install`.
+
+- **Windows desktop:** `npm run desktop:dist` creates an NSIS installer under `dist/desktop/`.
+- **Android:** `npm run android:apk` creates an installable, debug-signed APK at `android/app/build/outputs/apk/debug/app-debug.apk`. This APK is for direct testing/installation, not Play Store distribution.
+
+The Windows app and installer, Android launcher icon and splash screen, and shared frontend use the same icon artwork. The Windows icon source is `assets/clinicease.ico`; rebuild both installers after changing branding or shared frontend files. Font Awesome assets are bundled under `frontend/vendor/fontawesome`, so app icons do not depend on a network CDN.
+
+The Windows installer force-closes any running ClinicEase instance before upgrading so it can replace the app files. Save unfinished work before installing an update.
+
+The first Android build may require accepting Android SDK licenses and installing the SDK platform/build tools requested by Gradle. Capacitor's Android project is generated with `npx cap add android`; after changing the frontend, run `npx cap sync android` before building. Release/store builds require a separately configured signing key.
+
 ## Backend configuration
 
 The backend reads configuration from environment variables, so `.env` files are optional. On Windows, configure the following as user or system environment variables:

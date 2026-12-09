@@ -1,9 +1,51 @@
 // frontend/js/api.js
-const API_BASE_URL = '/api';
+const API_BASE_URL_KEY = 'apiBaseUrl';
 
 class API {
     constructor() {
         this.token = localStorage.getItem('token');
+    }
+
+    getBaseUrl() {
+        const packagedBaseUrl = window.clinicEaseConfig && window.clinicEaseConfig.apiBaseUrl;
+        const nativeDefaultBaseUrl = this.isNativeShell() ? 'http://192.168.1.17:3000/api' : '';
+        return localStorage.getItem(API_BASE_URL_KEY) || packagedBaseUrl || nativeDefaultBaseUrl || '';
+    }
+
+    setBaseUrl(baseUrl) {
+        const value = baseUrl.trim();
+        if (!value) {
+            localStorage.removeItem(API_BASE_URL_KEY);
+            return;
+        }
+
+        let url;
+        try {
+            url = new URL(value);
+        } catch (_) {
+            throw new Error('Enter a valid server address, such as http://192.168.1.17:3000.');
+        }
+
+        if (!['http:', 'https:'].includes(url.protocol)
+            || url.username
+            || url.password
+            || url.search
+            || url.hash) {
+            throw new Error('Enter an HTTP or HTTPS server address without credentials or query parameters.');
+        }
+
+        const path = url.pathname.replace(/\/+$/, '');
+        const apiPath = /\/api$/i.test(path) ? path : `${path}/api`;
+        localStorage.setItem(API_BASE_URL_KEY, `${url.origin}${apiPath}`);
+    }
+
+    isNativeShell() {
+        const capacitorNative = window.Capacitor
+            && typeof window.Capacitor.isNativePlatform === 'function'
+            && window.Capacitor.isNativePlatform();
+        return capacitorNative
+            || ['file:', 'capacitor:'].includes(window.location.protocol)
+            || /;\s*wv\)/i.test(navigator.userAgent);
     }
 
     setToken(token) {
@@ -19,7 +61,12 @@ class API {
     }
 
     async request(endpoint, options = {}) {
-        const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        const baseUrl = this.getBaseUrl() || '/api';
+        if (this.isNativeShell() && !this.getBaseUrl()) {
+            throw new Error('Clinic server is not configured for this installation.');
+        }
+
+        const response = await fetch(`${baseUrl}${endpoint}`, {
             ...options,
             headers: this.getHeaders(),
         });
@@ -47,6 +94,10 @@ class API {
         }
 
         return text ? JSON.parse(text) : null;
+    }
+
+    testConnection() {
+        return this.request('/health');
     }
 
     // Auth

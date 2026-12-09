@@ -130,12 +130,31 @@ const auth = {
 
     initNavigation() {
         document.querySelectorAll('.nav-menu li').forEach(item => {
+            item.setAttribute('role', 'button');
+            item.setAttribute('tabindex', '0');
+            item.setAttribute('aria-label', item.querySelector('span').innerText);
+            if (item.dataset.view === 'dashboard') {
+                item.classList.add('active');
+                item.setAttribute('aria-current', 'page');
+            }
+
             item.addEventListener('click', () => {
                 const view = item.dataset.view;
                 app.loadView(view);
-                document.querySelectorAll('.nav-menu li').forEach(li => li.classList.remove('active'));
+                document.querySelectorAll('.nav-menu li').forEach(li => {
+                    li.classList.remove('active');
+                    li.removeAttribute('aria-current');
+                });
                 item.classList.add('active');
+                item.setAttribute('aria-current', 'page');
                 document.getElementById('pageTitle').innerText = item.querySelector('span').innerText;
+            });
+
+            item.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    item.click();
+                }
             });
         });
     },

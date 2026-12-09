@@ -10,7 +10,7 @@ const components = {
         })[character]);
     },
 
-    showModal(title, content, onSubmit) {
+    showModal(title, content, onSubmit, submitLabel = 'Submit') {
         let modal = document.getElementById('dynamicModal');
         if (!modal) {
             modal = document.createElement('div');
@@ -19,32 +19,37 @@ const components = {
             document.body.appendChild(modal);
         }
         modal.innerHTML = `
-            <div class="modal-content">
-                <h2>${this.escapeHtml(title)}</h2>
+            <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="dynamicModalTitle" tabindex="-1">
+                <h2 id="dynamicModalTitle">${this.escapeHtml(title)}</h2>
                 ${content}
-                <div style="margin-top: 20px; display: flex; gap: 10px;">
-                    <button class="btn-primary" id="modalSubmit">Submit</button>
-                    <button class="btn-secondary" id="modalClose">Cancel</button>
+                <div class="modal-actions">
+                    <button class="btn-primary" id="modalSubmit" type="button">${this.escapeHtml(submitLabel)}</button>
+                    <button class="btn-secondary" id="modalClose" type="button">Cancel</button>
                 </div>
             </div>
         `;
         modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+        modal.querySelector('.modal-content').focus();
         document.getElementById('modalSubmit').onclick = async () => {
             try {
                 const submitted = await onSubmit();
-                if (submitted !== false) modal.classList.remove('active');
+                if (submitted !== false) this.hideModal();
             } catch (error) {
                 alert(error.message || 'The operation failed.');
             }
         };
         document.getElementById('modalClose').onclick = () => {
-            modal.classList.remove('active');
+            this.hideModal();
         };
     },
 
     hideModal() {
         const modal = document.getElementById('dynamicModal');
-        if (modal) modal.classList.remove('active');
+        if (modal) {
+            modal.classList.remove('active');
+            modal.setAttribute('aria-hidden', 'true');
+        }
     },
 
     renderTable(columns, data, actions = null) {

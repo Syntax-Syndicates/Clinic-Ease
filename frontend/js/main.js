@@ -792,23 +792,108 @@ const app = {
                 return this.renderDoctorAppointments(appointments);
             }
 
-            const renderActions = (row) => ['pending', 'approved'].includes(row.status)
-                ? `<button class="action-btn btn-delete" onclick="app.cancelAppointment(${row.id})">Cancel</button>`
-                : '';
-
-            return `
-                <button class="btn-add" onclick="app.showBookAppointmentModal()">+ Book New Appointment</button>
-                <div class="data-table">
-                    ${components.renderTable(
-                        ['appointment_date', 'appointment_time', 'doctor_first_name', 'doctor_last_name', 'specialization', 'status', 'queue_number', 'queue_status', 'rejection_reason', 'notes'],
-                        appointments,
-                        renderActions
-                    )}
-                </div>
-            `;
+            return this.renderPatientAppointments(appointments);
         } catch (error) {
             return `<div class="error">Error loading appointments: ${components.escapeHtml(error.message)}</div>`;
         }
+    },
+
+    renderPatientAppointments(appointments) {
+        const statusLabels = {
+            pending: 'Awaiting approval',
+            approved: 'Confirmed',
+            rejected: 'Not approved',
+            completed: 'Completed',
+            cancelled: 'Cancelled',
+        };
+        const formatDate = (value) => {
+            const dateValue = String(value || '').slice(0, 10);
+            const date = new Date(`${dateValue}T00:00:00`);
+            return Number.isNaN(date.getTime())
+                ? components.escapeHtml(dateValue || 'Date pending')
+                : components.escapeHtml(date.toLocaleDateString(undefined, {
+                    weekday: 'short',
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                }));
+        };
+        const formatTime = (value) => {
+            const [hours, minutes] = String(value || '').slice(0, 5).split(':').map(Number);
+            if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return components.escapeHtml(value || 'Time pending');
+            const hour = hours % 12 || 12;
+            return `${hour}:${String(minutes).padStart(2, '0')} ${hours >= 12 ? 'PM' : 'AM'}`;
+        };
+
+        return `
+            <section class="patient-appointments" aria-labelledby="patient-appointments-heading">
+                <header class="patient-appointments-header">
+                    <div>
+                        <p class="appointment-eyebrow">YOUR VISITS</p>
+                        <h2 id="patient-appointments-heading">Appointments</h2>
+                        <p>Review your visit details and request a new appointment.</p>
+                    </div>
+                    <button class="btn-add appointment-book-button" type="button" onclick="app.showBookAppointmentModal()">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Book an appointment
+                    </button>
+                </header>
+                ${appointments.length
+                    ? `<div class="patient-appointment-list">
+                        ${appointments.map((appointment) => {
+                            const status = Object.prototype.hasOwnProperty.call(statusLabels, appointment.status)
+                                ? appointment.status
+                                : 'unknown';
+                            const doctorName = `${appointment.doctor_first_name || ''} ${appointment.doctor_last_name || ''}`.trim();
+                            const queueDetails = appointment.queue_number !== null
+                                && appointment.queue_number !== undefined
+                                && appointment.queue_number !== ''
+                                ? `#${components.escapeHtml(appointment.queue_number)}${appointment.queue_status ? ` · ${components.escapeHtml(appointment.queue_status)}` : ''}`
+                                : '';
+                            const reason = appointment.rejection_reason
+                                ? `<div class="patient-appointment-note"><span>Update</span><p>${components.escapeHtml(appointment.rejection_reason)}</p></div>`
+                                : '';
+                            const notes = appointment.notes
+                                ? `<div class="patient-appointment-note"><span>Your note</span><p>${components.escapeHtml(appointment.notes)}</p></div>`
+                                : '';
+                            const cancelAction = ['pending', 'approved'].includes(status)
+                                ? `<button class="patient-appointment-cancel" type="button" onclick="app.cancelAppointment(${Number(appointment.id)})">Cancel appointment</button>`
+                                : '';
+                            return `
+                                <article class="patient-appointment-card">
+                                    <div class="patient-appointment-card-header">
+                                        <div class="patient-appointment-date">
+                                            <span class="patient-appointment-date-icon"><i class="fas fa-calendar-check" aria-hidden="true"></i></span>
+                                            <div>
+                                                <span class="patient-appointment-label">DATE &amp; TIME</span>
+                                                <strong>${formatDate(appointment.appointment_date)}</strong>
+                                                <span class="patient-appointment-time">${formatTime(appointment.appointment_time)}</span>
+                                            </div>
+                                        </div>
+                                        <span class="appointment-status-badge status-${status}">${statusLabels[status] || 'Status unavailable'}</span>
+                                    </div>
+                                    <div class="patient-appointment-details">
+                                        <div class="patient-appointment-detail">
+                                            <span>Doctor</span>
+                                            <strong>${doctorName ? `Dr. ${components.escapeHtml(doctorName)}` : 'Doctor to be confirmed'}</strong>
+                                            ${appointment.specialization ? `<small>${components.escapeHtml(appointment.specialization)}</small>` : ''}
+                                        </div>
+                                        ${queueDetails ? `<div class="patient-appointment-detail"><span>Queue</span><strong>${queueDetails}</strong></div>` : ''}
+                                    </div>
+                                    ${reason}${notes}
+                                    ${cancelAction ? `<footer class="patient-appointment-footer">${cancelAction}</footer>` : ''}
+                                </article>
+                            `;
+                        }).join('')}
+                    </div>`
+                    : `
+                        <div class="patient-appointments-empty">
+                            <span class="appointment-empty-icon"><i class="fas fa-calendar-plus" aria-hidden="true"></i></span>
+                            <h3>No appointments yet</h3>
+                            <p>When you book a visit, its date, doctor, and status will appear here.</p>
+                        </div>
+                    `}
+            </section>
+        `;
     },
 
     renderDoctorAppointments(appointments) {
@@ -1233,15 +1318,67 @@ const app = {
 
             const records = await api.getMedicalRecords(patientId);
             const isAdmin = window.currentUser.role === 'admin';
+            const formatDate = (value) => {
+                if (!value) return '—';
+                const dateValue = String(value).slice(0, 10);
+                const date = new Date(`${dateValue}T00:00:00`);
+                return Number.isNaN(date.getTime())
+                    ? components.escapeHtml(dateValue)
+                    : components.escapeHtml(date.toLocaleDateString(undefined, {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                    }));
+            };
+            const mobileCards = records.length
+                ? records.map((record) => {
+                    const doctorName = `${record.doctor_first_name || ''} ${record.doctor_last_name || ''}`.trim();
+                    const details = [
+                        ['Diagnosis', record.diagnosis],
+                        ['Prescription', record.prescription],
+                        ['Consultation notes', record.consultation_notes],
+                    ].filter(([, value]) => value);
+                    return `
+                        <article class="medical-record-card">
+                            <header class="medical-record-card-header">
+                                <div>
+                                    <span>VISIT DATE</span>
+                                    <h2>${formatDate(record.appointment_date)}</h2>
+                                </div>
+                                ${record.follow_up_date ? `<div class="medical-record-follow-up"><span>FOLLOW-UP</span><strong>${formatDate(record.follow_up_date)}</strong></div>` : ''}
+                            </header>
+                            <p class="medical-record-doctor"><i class="fas fa-user-doctor" aria-hidden="true"></i> ${doctorName ? `Dr. ${components.escapeHtml(doctorName)}` : 'Doctor not listed'}</p>
+                            ${details.length
+                                ? `<dl class="medical-record-details">${details.map(([label, value]) => `
+                                    <div>
+                                        <dt>${label}</dt>
+                                        <dd>${components.escapeHtml(value)}</dd>
+                                    </div>
+                                `).join('')}</dl>`
+                                : '<p class="medical-record-no-details">No clinical details were recorded.</p>'}
+                            ${isAdmin ? `
+                                <footer class="medical-record-card-actions">
+                                    <button class="medical-record-edit-button" type="button" onclick="app.editMedicalRecord(${Number(record.id)})">
+                                        <i class="fas fa-pen" aria-hidden="true"></i> Edit record
+                                    </button>
+                                </footer>
+                            ` : ''}
+                        </article>
+                    `;
+                }).join('')
+                : '<p class="medical-record-empty">No medical records found.</p>';
 
             return `
-                <div class="data-table">
+                <div class="data-table medical-records-desktop">
                     ${components.renderTable(
                         ['appointment_date', 'doctor_first_name', 'diagnosis', 'prescription', 'consultation_notes', 'follow_up_date'],
                         records,
                         isAdmin ? (row) => `<button class="action-btn btn-edit" onclick="app.editMedicalRecord(${row.id})">Edit</button>` : null
                     )}
                 </div>
+                <section class="medical-record-mobile-list" aria-label="Medical records">
+                    ${mobileCards}
+                </section>
             `;
         } catch (error) {
             return `<div class="error">Error loading medical records: ${error.message}</div>`;
@@ -1257,18 +1394,29 @@ const app = {
         const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
         const content = `
-            ${window.currentUser.role === 'admin' ? `<div class="form-group"><label>Patient</label><select id="patient_id">${patientOptions}</select></div>` : ''}
-            <div class="form-group"><label>Doctor</label><select id="doctor_id"><option value="">Select a doctor</option>${doctorOptions}</select></div>
-            <div class="form-group"><label>Date</label><input type="date" id="appointment_date" min="${today}" required></div>
-            <div class="form-group">
-                <label>Available time</label>
-                <select id="appointment_time" required disabled><option value="">Choose a doctor and date first</option></select>
-                <small id="availability_message">Choose a doctor and date to see available times.</small>
+            <div class="appointment-booking-form">
+                <div class="appointment-form-intro">
+                    <span><i class="fas fa-calendar-check" aria-hidden="true"></i></span>
+                    <p>Select a doctor and date to see available appointment times.</p>
+                </div>
+                ${window.currentUser.role === 'admin' ? `<div class="form-group appointment-patient-field"><label for="patient_id">Patient</label><select id="patient_id" required>${patientOptions}</select></div>` : ''}
+                <div class="appointment-booking-grid">
+                    <div class="form-group appointment-doctor-field"><label for="doctor_id">Doctor</label><select id="doctor_id" required><option value="">Select a doctor</option>${doctorOptions}</select></div>
+                    <div class="form-group"><label for="appointment_date">Date</label><input type="date" id="appointment_date" min="${today}" required></div>
+                    <div class="form-group">
+                        <label for="appointment_time">Available time</label>
+                        <select id="appointment_time" aria-describedby="availability_message" required disabled><option value="">Choose a doctor and date first</option></select>
+                        <small id="availability_message" role="status">Choose a doctor and date to see available times.</small>
+                    </div>
+                </div>
+                <div class="form-group appointment-notes-field">
+                    <label for="notes">Notes <span>(optional)</span></label>
+                    <textarea id="notes" rows="3" placeholder="Share anything the clinic should know"></textarea>
+                </div>
             </div>
-            <div class="form-group"><label>Notes</label><textarea id="notes"></textarea></div>
         `;
 
-        components.showModal('Book Appointment', content, async () => {
+        components.showModal('Book an appointment', content, async () => {
             const appointmentTime = document.getElementById('appointment_time').value;
             const doctorId = document.getElementById('doctor_id').value;
             const appointmentDate = document.getElementById('appointment_date').value;
@@ -1297,7 +1445,7 @@ const app = {
                 throw error;
             }
             app.loadView('appointments');
-        });
+        }, 'Request appointment');
 
         const doctorSelect = document.getElementById('doctor_id');
         const dateInput = document.getElementById('appointment_date');
