@@ -19,6 +19,7 @@ pool.connect((err) => {
         console.error('Database connection error:', err.message);
     } else {
         console.log('Connected to PostgreSQL database');
+        pool.query('select current_database() as db, inet_server_port() as port').then(r => console.log(r.rows));
     }
 });
 
