@@ -1,4 +1,5 @@
 :root {
+    /* Shared colors and surfaces used by the base styles and other stylesheets. */
     --primary: #159a8c;
     --primary-dark: #159a8c;
     --secondary: #159a8c;
@@ -14,6 +15,7 @@
     --glass-border: rgba(21, 154, 140, 0.35);
 }
 
+/* Page foundation */
 * {
     margin: 0;
     padding: 0;
@@ -40,6 +42,7 @@ body::before {
     pointer-events: none;
 }
 
+/* Shared translucent surface */
 .glassmorphism {
     background: var(--glass-bg);
     backdrop-filter: blur(18px);
@@ -48,6 +51,7 @@ body::before {
     box-shadow: 0 18px 60px rgba(0, 0, 0, 0.16);
 }
 
+/* Login and registration */
 .login-wrapper {
     position: fixed;
     top: 0;
@@ -79,6 +83,7 @@ body::before {
         opacity: 0;
         transform: translateY(30px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -122,8 +127,14 @@ body::before {
 }
 
 @keyframes floatIcon {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
 }
 
 .logo-icon i {
@@ -157,7 +168,9 @@ body::before {
     color: var(--gray);
 }
 
-.input-group input, .login-card input, .login-card select {
+.input-group input,
+.login-card input,
+.login-card select {
     width: 100%;
     padding: 14px 15px 14px 45px;
     border: 2px solid rgba(15, 23, 42, 0.12);
@@ -167,7 +180,9 @@ body::before {
     background: rgba(255, 255, 255, 0.95);
 }
 
-.input-group input:focus, .login-card input:focus, .login-card select:focus {
+.input-group input:focus,
+.login-card input:focus,
+.login-card select:focus {
     outline: none;
     border-color: var(--secondary);
     box-shadow: 0 0 0 4px rgba(21, 154, 140, 0.16);
@@ -222,6 +237,7 @@ body::before {
     margin-bottom: 12px;
 }
 
+/* Main application layout */
 .main-app {
     display: none;
     min-height: 100vh;
@@ -231,6 +247,7 @@ body::before {
     display: flex;
 }
 
+/* Sidebar and its navigation */
 .sidebar {
     width: 300px;
     background: linear-gradient(180deg, rgba(17, 24, 39, 0.98), rgba(30, 41, 59, 0.94));
@@ -264,6 +281,7 @@ body::before {
     letter-spacing: 0.5px;
 }
 
+/* Navigation items */
 .nav-menu {
     flex: 1;
     padding: 22px 0;
@@ -310,6 +328,7 @@ body::before {
     color: #ffffff;
 }
 
+/* Sidebar footer */
 .sidebar-footer {
     padding: 20px;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -338,6 +357,7 @@ body::before {
     background: linear-gradient(135deg, rgba(21, 154, 140, 0.95), rgba(231, 111, 81, 0.95));
 }
 
+/* Page content */
 .main-content {
     flex: 1;
     min-width: 0;
@@ -363,6 +383,7 @@ body::before {
     animation: fadeIn 0.45s ease;
 }
 
+/* Validation and request errors */
 .error {
     padding: 14px 16px;
     border: 1px solid #fecaca;
@@ -374,6 +395,13 @@ body::before {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
