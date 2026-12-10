@@ -1,15 +1,10 @@
 const medicalRecordMethods = {
     async renderMedicalRecords() {
         try {
-            let patientId = window.currentUser.patientId;
-            if (window.currentUser.role === 'admin') {
-                const patients = await api.getPatients();
-                if (patients.length > 0) patientId = patients[0].id;
-            }
+            const patientId = window.currentUser.patientId;
             if (!patientId) return '<div>No patient records found</div>';
 
             const records = await api.getMedicalRecords(patientId);
-            const isAdmin = window.currentUser.role === 'admin';
             const formatDate = (value) => {
                 if (!value) return '—';
                 const dateValue = String(value).slice(0, 10);
@@ -48,13 +43,6 @@ const medicalRecordMethods = {
                                     </div>
                                 `).join('')}</dl>`
                                 : '<p class="medical-record-no-details">No clinical details were recorded.</p>'}
-                            ${isAdmin ? `
-                                <footer class="medical-record-card-actions">
-                                    <button class="medical-record-edit-button" type="button" onclick="app.editMedicalRecord(${Number(record.id)})">
-                                        <i class="fas fa-pen" aria-hidden="true"></i> Edit record
-                                    </button>
-                                </footer>
-                            ` : ''}
                         </article>
                     `;
                 }).join('')
@@ -64,8 +52,7 @@ const medicalRecordMethods = {
                 <div class="data-table medical-records-desktop">
                     ${components.renderTable(
                         ['appointment_date', 'doctor_first_name', 'diagnosis', 'prescription', 'consultation_notes', 'follow_up_date'],
-                        records,
-                        isAdmin ? (row) => `<button class="action-btn btn-edit" onclick="app.editMedicalRecord(${row.id})">Edit</button>` : null
+                        records
                     )}
                 </div>
                 <section class="medical-record-mobile-list" aria-label="Medical records">

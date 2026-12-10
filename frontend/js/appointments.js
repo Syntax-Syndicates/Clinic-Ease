@@ -1,4 +1,21 @@
 const appointmentMethods = {
+    sortAppointmentsByDate(appointments, direction = 'asc') {
+        const sortDirection = direction === 'desc' ? -1 : 1;
+        return [...appointments].sort((left, right) => {
+            const leftDate = String(left.appointment_date || '').slice(0, 10);
+            const rightDate = String(right.appointment_date || '').slice(0, 10);
+            const dateOrder = leftDate.localeCompare(rightDate);
+            if (dateOrder !== 0) return dateOrder * sortDirection;
+
+            const leftTime = String(left.appointment_time || '').slice(0, 8);
+            const rightTime = String(right.appointment_time || '').slice(0, 8);
+            const timeOrder = leftTime.localeCompare(rightTime);
+            if (timeOrder !== 0) return timeOrder * sortDirection;
+
+            return (Number(left.id) - Number(right.id)) * sortDirection;
+        });
+    },
+
     async renderAppointments() {
         try {
             const appointments = await api.getAppointments();
@@ -123,20 +140,22 @@ const appointmentMethods = {
             ['completed', 'Completed'],
             ['cancelled', 'Cancelled'],
         ];
+        const sortedAppointments = this.sortAppointmentsByDate(appointments);
 
         setTimeout(() => {
             const searchInput = document.getElementById('appointmentSearch');
             const statusFilter = document.getElementById('appointmentStatusFilter');
             const dateFilter = document.getElementById('appointmentDateFilter');
+            const sortOrder = document.getElementById('appointmentSortOrder');
             const clearButton = document.getElementById('clearAppointmentFilters');
             const results = document.getElementById('appointmentResults');
-            if (!searchInput || !statusFilter || !dateFilter || !clearButton || !results) return;
+            if (!searchInput || !statusFilter || !dateFilter || !sortOrder || !clearButton || !results) return;
 
             const updateResults = () => {
                 const searchText = searchInput.value.trim().toLowerCase();
                 const selectedStatus = statusFilter.value;
                 const selectedDate = dateFilter.value;
-                const filteredAppointments = appointments.filter((appointment) => {
+                const filteredAppointments = sortedAppointments.filter((appointment) => {
                     const appointmentDate = String(appointment.appointment_date || '').slice(0, 10);
                     const patientName = `${appointment.patient_first_name || ''} ${appointment.patient_last_name || ''}`;
                     const searchableText = [
@@ -157,16 +176,21 @@ const appointmentMethods = {
                         (!selectedStatus || appointment.status === selectedStatus) &&
                         (!selectedDate || appointmentDate === selectedDate);
                 });
-                results.innerHTML = this.renderDoctorAppointmentResults(filteredAppointments, appointments.length);
+                results.innerHTML = this.renderDoctorAppointmentResults(
+                    this.sortAppointmentsByDate(filteredAppointments, sortOrder.value),
+                    appointments.length
+                );
             };
 
             searchInput.addEventListener('input', updateResults);
             statusFilter.addEventListener('change', updateResults);
             dateFilter.addEventListener('change', updateResults);
+            sortOrder.addEventListener('change', updateResults);
             clearButton.addEventListener('click', () => {
                 searchInput.value = '';
                 statusFilter.value = '';
                 dateFilter.value = '';
+                sortOrder.value = 'asc';
                 updateResults();
                 searchInput.focus();
             });
@@ -181,7 +205,7 @@ const appointmentMethods = {
                         <p>Review patient details, manage requests, and follow queue status.</p>
                     </div>
                 </header>
-                <section class="appointment-toolbar" aria-label="Search and filter appointments">
+                <section class="appointment-toolbar appointment-toolbar-doctor" aria-label="Search and filter appointments">
                     <label class="appointment-search-field" for="appointmentSearch">
                         <i class="fas fa-search" aria-hidden="true"></i>
                         <input id="appointmentSearch" type="search" aria-label="Search appointments" placeholder="Search patient, ID, or notes" autocomplete="off">
@@ -197,12 +221,19 @@ const appointmentMethods = {
                         <span>Appointment date</span>
                         <input id="appointmentDateFilter" type="date">
                     </label>
+                    <label class="appointment-filter-field" for="appointmentSortOrder">
+                        <span>Sort by date</span>
+                        <select id="appointmentSortOrder">
+                            <option value="asc">Oldest first</option>
+                            <option value="desc">Newest first</option>
+                        </select>
+                    </label>
                     <button id="clearAppointmentFilters" class="appointment-clear-filters" type="button">
                         <i class="fas fa-rotate-left" aria-hidden="true"></i> Clear filters
                     </button>
                 </section>
                 <div id="appointmentResults" class="appointment-results" aria-live="polite" aria-relevant="all">
-                    ${this.renderDoctorAppointmentResults(appointments, appointments.length)}
+                    ${this.renderDoctorAppointmentResults(sortedAppointments, appointments.length)}
                 </div>
             </section>
         `;
@@ -287,13 +318,20 @@ const appointmentMethods = {
                             const notes = appointment.rejection_reason
                                 ? `Rejection reason: ${appointment.rejection_reason}`
                                 : appointment.notes || '—';
-                            const actions = status === 'pending'
-                                ? `
-                                    <div class="appointment-actions">
-                                        <button class="appointment-action appointment-action-edit" type="button" onclick="app.decideAppointment(${Number(appointment.id)}, 'approved')"><i class="fas fa-check" aria-hidden="true"></i><span>Approve</span></button>
-                                        <button class="appointment-action appointment-action-cancel" type="button" onclick="app.decideAppointment(${Number(appointment.id)}, 'rejected')"><i class="fas fa-xmark" aria-hidden="true"></i><span>Reject</span></button>
-                                    </div>
-                                `
+                            const actions = [];
+                            if (status === 'pending') {
+                                actions.push(
+                                    `<button class="appointment-action appointment-action-edit" type="button" onclick="app.decideAppointment(${Number(appointment.id)}, 'approved')"><i class="fas fa-check" aria-hidden="true"></i><span>Approve</span></button>`,
+                                    `<button class="appointment-action appointment-action-cancel" type="button" onclick="app.decideAppointment(${Number(appointment.id)}, 'rejected')"><i class="fas fa-xmark" aria-hidden="true"></i><span>Reject</span></button>`
+                                );
+                            }
+                            if (['approved', 'completed'].includes(status)) {
+                                actions.push(appointment.has_medical_record
+                                    ? `<button class="appointment-action appointment-action-record" type="button" onclick="app.editMedicalRecordForAppointment(${Number(appointment.id)}, ${Number(appointment.patient_id)})"><i class="fas fa-pen" aria-hidden="true"></i><span>Edit record</span></button>`
+                                    : `<button class="appointment-action appointment-action-record" type="button" onclick="app.showAddMedicalRecordModal(${Number(appointment.id)}, ${Number(appointment.patient_id)})"><i class="fas fa-notes-medical" aria-hidden="true"></i><span>Add record</span></button>`);
+                            }
+                            const actionsMarkup = actions.length
+                                ? `<div class="appointment-actions">${actions.join('')}</div>`
                                 : '—';
                             return `
                                 <tr>
@@ -306,7 +344,7 @@ const appointmentMethods = {
                                     <td data-label="Status"><span class="appointment-status-badge status-${status}">${statusLabel}</span></td>
                                     <td data-label="Queue"><span class="appointment-queue-value">${components.escapeHtml(queueDetails)}</span></td>
                                     <td data-label="Notes"><span class="appointment-notes-value" title="${components.escapeHtml(notes)}">${components.escapeHtml(notes)}</span></td>
-                                    <td class="appointment-actions-cell" data-label="Actions">${actions}</td>
+                                    <td class="appointment-actions-cell" data-label="Actions">${actionsMarkup}</td>
                                 </tr>
                             `;
                         }).join('')}
@@ -496,13 +534,6 @@ const appointmentMethods = {
                             ];
                             if (['pending', 'approved'].includes(appointment.status)) {
                                 actions.push(`<button class="appointment-action appointment-action-cancel" type="button" onclick="app.cancelAppointment(${id})"><i class="fas fa-ban" aria-hidden="true"></i><span>Cancel</span></button>`);
-                            }
-                            if (
-                                window.currentUser.role === 'admin'
-                                && ['approved', 'completed'].includes(appointment.status)
-                                && !appointment.has_medical_record
-                            ) {
-                                actions.push(`<button class="appointment-action appointment-action-record" type="button" onclick="adminView.showAddMedicalRecordModal(${id}, ${Number(appointment.patient_id)}, ${Number(appointment.doctor_id)})"><i class="fas fa-notes-medical" aria-hidden="true"></i><span>Add record</span></button>`);
                             }
                             return `
                                 <tr>
@@ -705,7 +736,55 @@ const appointmentMethods = {
         }
     },
 
+    async showAddMedicalRecordModal(appointmentId, patientId) {
+        if (window.currentUser.role !== 'doctor') {
+            alert('Only doctors can add medical records.');
+            return;
+        }
+        const content = `
+            <div class="form-group"><label for="mr_diagnosis">Diagnosis</label><textarea id="mr_diagnosis" rows="2"></textarea></div>
+            <div class="form-group"><label for="mr_prescription">Prescription</label><textarea id="mr_prescription" rows="2"></textarea></div>
+            <div class="form-group"><label for="mr_consultation_notes">Consultation Notes</label><textarea id="mr_consultation_notes" rows="3"></textarea></div>
+            <div class="form-group"><label for="mr_follow_up_date">Follow-up Date</label><input type="date" id="mr_follow_up_date"></div>
+        `;
+        components.showModal('Add Medical Record', content, async () => {
+            await api.createMedicalRecord({
+                appointment_id: appointmentId,
+                patient_id: patientId,
+                doctor_id: window.currentUser.doctorId,
+                diagnosis: document.getElementById('mr_diagnosis').value,
+                prescription: document.getElementById('mr_prescription').value,
+                consultation_notes: document.getElementById('mr_consultation_notes').value,
+                follow_up_date: document.getElementById('mr_follow_up_date').value || null,
+            });
+            alert('Medical record added successfully.');
+            await this.loadView('appointments');
+        });
+    },
+
+    async editMedicalRecordForAppointment(appointmentId, patientId) {
+        if (window.currentUser.role !== 'doctor') {
+            alert('Only doctors can edit medical records.');
+            return;
+        }
+        try {
+            const records = await api.getMedicalRecords(patientId);
+            const record = records.find((item) => Number(item.appointment_id) === Number(appointmentId));
+            if (!record) {
+                alert('Medical record not found for this consultation.');
+                return;
+            }
+            await this.editMedicalRecord(record.id);
+        } catch (error) {
+            alert(`Error loading medical record: ${error.message}`);
+        }
+    },
+
     async editMedicalRecord(id) {
+        if (window.currentUser.role !== 'doctor') {
+            alert('Only doctors can edit medical records.');
+            return;
+        }
         try {
             const record = await api.getMedicalRecordById(id);
             if (!record) {
@@ -713,10 +792,10 @@ const appointmentMethods = {
                 return;
             }
             const content = `
-                <div class="form-group"><label>Diagnosis</label><textarea id="mr_diagnosis" rows="3">${(record.diagnosis || '').replace(/</g,'<')}</textarea></div>
-                <div class="form-group"><label>Prescription</label><textarea id="mr_prescription" rows="3">${(record.prescription || '').replace(/</g,'<')}</textarea></div>
-                <div class="form-group"><label>Consultation Notes</label><textarea id="mr_consultation_notes" rows="3">${(record.consultation_notes || '').replace(/</g,'<')}</textarea></div>
-                <div class="form-group"><label>Follow Up Date</label><input type="date" id="mr_follow_up_date" value="${record.follow_up_date ? String(record.follow_up_date).split('T')[0] : ''}"></div>
+                <div class="form-group"><label for="mr_diagnosis">Diagnosis</label><textarea id="mr_diagnosis" rows="3">${components.escapeHtml(record.diagnosis || '')}</textarea></div>
+                <div class="form-group"><label for="mr_prescription">Prescription</label><textarea id="mr_prescription" rows="3">${components.escapeHtml(record.prescription || '')}</textarea></div>
+                <div class="form-group"><label for="mr_consultation_notes">Consultation Notes</label><textarea id="mr_consultation_notes" rows="3">${components.escapeHtml(record.consultation_notes || '')}</textarea></div>
+                <div class="form-group"><label for="mr_follow_up_date">Follow-up Date</label><input type="date" id="mr_follow_up_date" value="${record.follow_up_date ? String(record.follow_up_date).split('T')[0] : ''}"></div>
             `;
             components.showModal('Edit Medical Record', content, async () => {
                 const data = {
@@ -726,8 +805,8 @@ const appointmentMethods = {
                     follow_up_date: document.getElementById('mr_follow_up_date').value || null,
                 };
                 await api.updateMedicalRecord(id, data);
-                alert('Medical record updated');
-                app.loadView('medical-records');
+                alert('Medical record updated.');
+                await this.loadView('appointments');
             });
         } catch (error) {
             alert('Error editing medical record: ' + error.message);

@@ -110,7 +110,7 @@ const auth = {
             <li data-view="dashboard"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></li>
             <li data-view="appointments"><i class="fas fa-calendar-check"></i><span>Appointments</span></li>
             ${user.role === 'patient' ? '<li data-view="queue"><i class="fas fa-users"></i><span>My Queue</span></li>' : ''}
-            <li data-view="medical-records"><i class="fas fa-notes-medical"></i><span>Medical Records</span></li>
+            ${user.role === 'patient' ? '<li data-view="medical-records"><i class="fas fa-notes-medical"></i><span>Medical Records</span></li>' : ''}
         `;
         navMenu.innerHTML = `
             ${commonItems}

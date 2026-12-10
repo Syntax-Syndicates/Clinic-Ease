@@ -4,15 +4,15 @@ const router = express.Router();
 const medicalRecordController = require('../controllers/medicalRecordController');
 const { verifyToken, checkRole } = require('../middleware/auth');
 
-// Get a single medical record by its own ID (admin only)
-router.get('/record/:id', verifyToken, checkRole(['admin']), medicalRecordController.getMedicalRecordById);
+// Administrators may review records; doctors may only access records from their consultations.
+router.get('/record/:id', verifyToken, checkRole(['admin', 'doctor']), medicalRecordController.getMedicalRecordById);
 
-// Get all medical records for a patient (patient can view own, admin any)
-router.get('/:patientId', verifyToken, medicalRecordController.getMedicalRecords);
+// Patients can view their own records, administrators can review records, and doctors are scoped to their records.
+router.get('/:patientId', verifyToken, checkRole(['patient', 'admin', 'doctor']), medicalRecordController.getMedicalRecords);
 
-// Create, update, delete
-router.post('/', verifyToken, checkRole(['admin']), medicalRecordController.createMedicalRecord);
-router.put('/:id', verifyToken, checkRole(['admin']), medicalRecordController.updateMedicalRecord);
-router.delete('/:id', verifyToken, checkRole(['admin']), medicalRecordController.deleteMedicalRecord);
+// Medical-record management is reserved for doctors.
+router.post('/', verifyToken, checkRole(['doctor']), medicalRecordController.createMedicalRecord);
+router.put('/:id', verifyToken, checkRole(['doctor']), medicalRecordController.updateMedicalRecord);
+router.delete('/:id', verifyToken, checkRole(['doctor']), medicalRecordController.deleteMedicalRecord);
 
 module.exports = router;

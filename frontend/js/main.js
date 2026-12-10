@@ -88,7 +88,7 @@ const app = Object.assign({
                     }
                     break;
                 case 'medical-records':
-                    if (window.currentUser.role !== 'doctor') {
+                    if (window.currentUser.role === 'patient') {
                         container.innerHTML = await this.renderMedicalRecords();
                     }
                     break;

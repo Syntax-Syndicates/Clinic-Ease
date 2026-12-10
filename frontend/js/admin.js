@@ -300,46 +300,6 @@ const adminView = {
         }
     },
 
-    // ========== ADD MEDICAL RECORD MODAL (UPDATED: refreshes appointments + medical records) ==========
-    async showAddMedicalRecordModal(appointmentId, patientId, doctorId) {
-        console.log('Opening add medical record modal for:', { appointmentId, patientId, doctorId });
-        if (!appointmentId || !patientId || !doctorId) {
-            alert('Missing appointment, patient, or doctor ID. Cannot add record.');
-            return;
-        }
-        const content = `
-            <div class="form-group"><label>Diagnosis</label><textarea id="diagnosis" rows="2"></textarea></div>
-            <div class="form-group"><label>Prescription</label><textarea id="prescription" rows="2"></textarea></div>
-            <div class="form-group"><label>Consultation Notes</label><textarea id="consultation_notes" rows="3"></textarea></div>
-            <div class="form-group"><label>Follow-up Date</label><input type="date" id="follow_up_date"></div>
-        `;
-        components.showModal('Add Medical Record', content, async () => {
-            try {
-                const data = {
-                    appointment_id: appointmentId,
-                    patient_id: patientId,
-                    doctor_id: doctorId,
-                    diagnosis: document.getElementById('diagnosis').value,
-                    prescription: document.getElementById('prescription').value,
-                    consultation_notes: document.getElementById('consultation_notes').value,
-                    follow_up_date: document.getElementById('follow_up_date').value || null
-                };
-                console.log('Sending medical record data:', data);
-                const result = await api.createMedicalRecord(data);
-                console.log('Create result:', result);
-                alert('Medical record added successfully');
-
-                // Refresh appointments view so the "Add Medical Record" button disappears
-                app.loadView('appointments');
-                // Also refresh medical records view after a short delay
-                setTimeout(() => { app.loadView('medical-records'); }, 500);
-            } catch (error) {
-                console.error('Error adding medical record:', error);
-                alert('Error: ' + error.message);
-            }
-        });
-    },
-
     async renderDashboard() {
         try {
             const [apptReport, patientReport] = await Promise.all([

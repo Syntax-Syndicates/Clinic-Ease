@@ -252,6 +252,10 @@
     padding: 18px;
 }
 
+.appointment-toolbar-doctor {
+    grid-template-columns: minmax(220px, 1fr) repeat(3, minmax(145px, 0.55fr)) auto;
+}
+
 .appointment-search-field,
 .appointment-filter-field {
     display: grid;
