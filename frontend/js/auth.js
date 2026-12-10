@@ -106,6 +106,7 @@ const auth = {
             <li data-view="appointments"><i class="fas fa-calendar-check"></i><span>Appointments</span></li>
             <li data-view="queue"><i class="fas fa-users"></i><span>Patient Queue</span></li>
             <li data-view="schedule"><i class="fas fa-clock"></i><span>My Schedule</span></li>
+            <li data-view="reports"><i class="fas fa-chart-bar"></i><span>Reports</span></li>
         ` : `
             <li data-view="dashboard"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></li>
             <li data-view="appointments"><i class="fas fa-calendar-check"></i><span>Appointments</span></li>

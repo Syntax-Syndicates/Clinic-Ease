@@ -189,6 +189,13 @@ class API {
     // Reports
     getAppointmentReport() { return this.request('/reports/appointments'); }
     getPatientReport() { return this.request('/reports/patients'); }
+    getDoctorAppointmentReport(startDate, endDate) {
+        const params = new URLSearchParams();
+        if (startDate) params.set('start_date', startDate);
+        if (endDate) params.set('end_date', endDate);
+        const query = params.toString();
+        return this.request(`/reports/doctor/appointments${query ? `?${query}` : ''}`);
+    }
 }
 
 const api = new API();

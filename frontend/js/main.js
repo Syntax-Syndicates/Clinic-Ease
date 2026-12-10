@@ -53,6 +53,8 @@ const app = Object.assign({
                 case 'reports':
                     if (window.currentUser.role === 'admin') {
                         container.innerHTML = await adminView.renderReports();
+                    } else if (window.currentUser.role === 'doctor') {
+                        container.innerHTML = await doctorReportView.renderReports();
                     }
                     break;
                 case 'appointments':
