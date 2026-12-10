@@ -72,12 +72,12 @@ const doctorReportView = {
                 const hasRecord = appointment.has_medical_record === true || appointment.has_medical_record === 'true';
                 return `
                     <tr>
-                        <td>${components.escapeHtml(appointment.id)}</td>
-                        <td>${this.formatDate(appointment.appointment_date)}</td>
-                        <td>${this.formatTime(appointment.appointment_time)}</td>
-                        <td>${components.escapeHtml(patientName || 'Patient')}</td>
-                        <td><span class="doctor-report-status status-${components.escapeHtml(appointment.status)}">${components.escapeHtml(this.statusLabel(appointment.status))}</span></td>
-                        <td>${hasRecord ? 'Recorded' : 'Not recorded'}</td>
+                        <td data-label="Appointment">${components.escapeHtml(appointment.id)}</td>
+                        <td data-label="Date">${this.formatDate(appointment.appointment_date)}</td>
+                        <td data-label="Time">${this.formatTime(appointment.appointment_time)}</td>
+                        <td data-label="Patient">${components.escapeHtml(patientName || 'Patient')}</td>
+                        <td data-label="Status"><span class="doctor-report-status status-${components.escapeHtml(appointment.status)}">${components.escapeHtml(this.statusLabel(appointment.status))}</span></td>
+                        <td data-label="Consultation record">${hasRecord ? 'Recorded' : 'Not recorded'}</td>
                     </tr>
                 `;
             }).join('')
