@@ -1,0 +1,634 @@
+/* Responsive adjustments for shared application views. */
+/* Patient dashboard adjustments */
+@media (max-width: 520px) {
+
+    .patient-welcome {
+        padding: 22px;
+    }
+
+    .patient-welcome-icon {
+        flex-basis: 48px;
+        width: 48px;
+        height: 48px;
+        border-radius: 16px;
+        font-size: 22px;
+    }
+
+    .patient-stats-grid {
+        gap: 10px;
+    }
+
+    .patient-stat-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 15px;
+    }
+
+    .patient-stat-card strong {
+        font-size: 23px;
+    }
+
+    .patient-stat-card .patient-follow-up-date {
+        font-size: 14px;
+    }
+
+    .patient-next-appointment,
+    .patient-quick-actions {
+        padding: 19px;
+    }
+}
+
+/* Tablet and mobile application shell */
+@media (min-width: 769px) and (max-width: 1100px) {
+    .sidebar {
+        width: 250px;
+    }
+
+    .main-content {
+        margin-left: 250px;
+        min-width: 0;
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+}
+
+@media (max-width: 768px) {
+    .main-app.active {
+        display: block;
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    .sidebar {
+        position: fixed;
+        z-index: 1000;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: calc(58px + env(safe-area-inset-top));
+        min-height: 0;
+        flex-direction: row;
+        align-items: center;
+        border-right: 0;
+        border-bottom: 1px solid rgba(21, 154, 140, 0.25);
+        backdrop-filter: none;
+        padding-top: env(safe-area-inset-top);
+    }
+
+    .sidebar-header {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        height: 58px;
+        padding: 0 16px;
+        border: 0;
+        text-align: left;
+    }
+
+    .sidebar-header img {
+        width: 28px;
+        height: 28px;
+        margin: 0;
+    }
+
+    .sidebar-header h2 {
+        display: block;
+        margin: 0;
+        font-size: 18px;
+    }
+
+    .nav-menu {
+        position: fixed;
+        z-index: 1001;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        flex: 0 0 auto;
+        align-items: stretch;
+        gap: 4px;
+        height: calc(68px + env(safe-area-inset-bottom));
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        border-top: 1px solid rgba(21, 154, 140, 0.25);
+        background: linear-gradient(180deg, rgba(17, 24, 39, 0.98), rgba(30, 41, 59, 0.98));
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-color: rgba(226, 232, 240, 0.35) transparent;
+        scrollbar-width: thin;
+        white-space: nowrap;
+    }
+
+    .nav-menu li {
+        display: flex;
+        flex: 0 0 70px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 70px;
+        min-height: 52px;
+        margin: 0;
+        padding: 6px 3px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        text-align: center;
+        touch-action: manipulation;
+    }
+
+    .sidebar span {
+        display: block;
+    }
+
+    .nav-menu li span {
+        overflow-wrap: anywhere;
+        font-size: 10px;
+        line-height: 1.15;
+        white-space: normal;
+    }
+
+    .nav-menu li i {
+        width: auto;
+        margin: 0;
+        font-size: 17px;
+    }
+
+    .nav-menu li:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    .nav-menu li.active {
+        border: 1px solid rgba(21, 154, 140, 0.55);
+        border-left-width: 1px;
+        box-shadow: none;
+    }
+
+    .sidebar-footer {
+        position: fixed;
+        z-index: 1002;
+        top: calc(env(safe-area-inset-top) + 6px);
+        right: 12px;
+        display: block;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .sidebar-footer .user-info {
+        display: none;
+    }
+
+    .logout-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        width: auto;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: 13px;
+        touch-action: manipulation;
+    }
+
+    .logout-btn i {
+        font-size: 15px;
+    }
+
+    .main-content {
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: calc(58px + env(safe-area-inset-top) + 18px) 16px calc(78px + env(safe-area-inset-bottom));
+    }
+
+    .content-header {
+        margin-bottom: 18px;
+    }
+
+    .content-header h1 {
+        font-size: clamp(24px, 6vw, 32px);
+        line-height: 1.2;
+        color: #f8fafc;
+        background: none;
+        -webkit-text-fill-color: currentColor;
+        text-shadow: none;
+    }
+
+    .view-container {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .login-wrapper {
+        height: 100vh;
+        height: 100dvh;
+        align-items: center;
+        overflow-y: auto;
+        padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    }
+
+    .login-card {
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);
+        padding: 28px 22px;
+    }
+
+    .login-wrapper input,
+    .login-wrapper select,
+    .main-content input,
+    .main-content select,
+    .main-content textarea {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .login-wrapper button,
+    .main-content button {
+        min-height: 44px;
+        touch-action: manipulation;
+    }
+}
+
+/* Small-screen login and content spacing */
+@media (max-width: 520px) {
+    .main-content {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .login-card {
+        padding: 24px 18px;
+    }
+}
+
+/* Mobile appointment modal and cards */
+@media (max-width: 768px) {
+    .modal {
+        align-items: flex-start;
+        padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    }
+
+    .modal-content {
+        width: 100%;
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+        margin: auto 0;
+        padding: 22px 18px;
+        border-radius: 18px;
+    }
+
+    .appointment-booking-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .appointment-doctor-field,
+    .appointment-patient-field,
+    .appointment-notes-field {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 520px) {
+    .patient-appointments-header {
+        padding: 18px;
+        border-radius: 17px;
+    }
+
+    .patient-appointment-card {
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    .patient-appointment-card-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .patient-appointment-details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .modal-actions {
+        position: sticky;
+        bottom: -22px;
+        margin: 18px -18px -22px;
+        padding: 12px 18px max(12px, env(safe-area-inset-bottom));
+        border-top: 1px solid #e2e8f0;
+        background: rgba(255, 255, 255, 0.98);
+    }
+}
+
+/* Mobile admin and medical-record cards */
+.admin-doctor-mobile-list,
+.admin-patient-mobile-list,
+.medical-record-mobile-list {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .admin-doctors-toolbar,
+    .admin-patients-toolbar {
+        margin-bottom: 16px;
+    }
+
+    .admin-doctors-toolbar .btn-add,
+    .admin-patients-toolbar .btn-add {
+        width: 100%;
+        min-height: 48px;
+        margin: 0;
+    }
+
+    .admin-doctors-desktop,
+    .admin-patients-desktop,
+    .medical-records-desktop {
+        display: none;
+    }
+
+    .admin-doctor-mobile-list,
+    .admin-patient-mobile-list,
+    .medical-record-mobile-list {
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .admin-doctor-card,
+    .admin-patient-card,
+    .medical-record-card {
+        min-width: 0;
+        padding: 18px;
+        border: 1px solid #dfe7ef;
+        border-radius: 17px;
+        background: #fff;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .admin-doctor-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #edf1f5;
+    }
+
+    .admin-doctor-card-header h2 {
+        color: #123047;
+        font-size: 17px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-doctor-card-header p {
+        margin-top: 4px;
+        color: #64748b;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .admin-doctor-status {
+        flex: 0 0 auto;
+        padding: 5px 9px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .admin-doctor-status.is-active {
+        border-color: #a7ded5;
+        background: #eaf8f5;
+        color: #11766d;
+    }
+
+    .admin-doctor-status.is-inactive {
+        border-color: #d5dee8;
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .admin-doctor-details {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding-top: 14px;
+    }
+
+    .admin-doctor-details > div {
+        min-width: 0;
+        padding: 10px;
+        border-radius: 11px;
+        background: #f8fafc;
+    }
+
+    .admin-doctor-details dt,
+    .medical-record-card-header > div > span,
+    .medical-record-follow-up > span {
+        margin-bottom: 4px;
+        color: #64748b;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .admin-doctor-details dd {
+        color: #123047;
+        font-size: 13px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-doctor-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid #edf1f5;
+    }
+
+    .doctor-card-action,
+    .medical-record-edit-button {
+        display: inline-flex;
+        flex: 1 1 120px;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-width: 0;
+        min-height: 44px;
+        padding: 9px 12px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .doctor-card-action-edit,
+    .medical-record-edit-button {
+        border-color: #cce8e3;
+        background: #eff9f7;
+        color: #11766d;
+    }
+
+    .doctor-card-action-deactivate {
+        border-color: #f0d0cc;
+        background: #fff4f2;
+        color: #a63e33;
+    }
+
+    .patient-card-action-delete {
+        border-color: #f0d0cc;
+        background: #fff4f2;
+        color: #a63e33;
+    }
+
+    .doctor-card-action-activate {
+        border-color: #cce8e3;
+        background: #eff9f7;
+        color: #11766d;
+    }
+
+    .admin-doctor-empty,
+    .admin-patient-empty,
+    .medical-record-empty {
+        margin: 0;
+        padding: 24px 18px;
+        border: 1px dashed #cbd5e1;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.95);
+        color: #64748b;
+        text-align: center;
+    }
+
+    .admin-patient-blood-type {
+        flex: 0 0 auto;
+        padding: 5px 9px;
+        border: 1px solid #d5eeea;
+        border-radius: 999px;
+        background: #f0faf8;
+        color: #11766d;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .admin-patient-detail-wide {
+        grid-column: 1 / -1;
+    }
+
+    .medical-record-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 13px;
+        border-bottom: 1px solid #edf1f5;
+    }
+
+    .medical-record-card-header > div {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .medical-record-card-header h2 {
+        color: #123047;
+        font-size: 17px;
+        line-height: 1.35;
+    }
+
+    .medical-record-follow-up {
+        padding: 8px 10px;
+        border: 1px solid #d5eeea;
+        border-radius: 10px;
+        background: #f0faf8;
+        text-align: right;
+    }
+
+    .medical-record-follow-up strong {
+        color: #11766d;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .medical-record-doctor {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 13px 0;
+        color: #334155;
+        font-size: 13px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .medical-record-doctor i {
+        color: #159a8c;
+    }
+
+    .medical-record-details {
+        display: grid;
+        gap: 9px;
+    }
+
+    .medical-record-details > div {
+        min-width: 0;
+        padding: 11px 12px;
+        border-radius: 11px;
+        background: #f8fafc;
+    }
+
+    .medical-record-details dt {
+        margin-bottom: 5px;
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .medical-record-details dd {
+        color: #334155;
+        font-size: 13px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+    .medical-record-no-details {
+        color: #64748b;
+        font-size: 13px;
+    }
+
+    .medical-record-card-actions {
+        display: flex;
+        margin-top: 13px;
+        padding-top: 13px;
+        border-top: 1px solid #edf1f5;
+    }
+
+    .medical-record-edit-button {
+        flex: 0 1 180px;
+    }
+}
+
+@media (max-width: 520px) {
+    .admin-doctor-card,
+    .admin-patient-card,
+    .medical-record-card {
+        padding: 15px;
+        border-radius: 15px;
+    }
+
+    .admin-doctor-details {
+        gap: 8px;
+    }
+
+    .admin-doctor-details > div {
+        padding: 9px;
+    }
+}

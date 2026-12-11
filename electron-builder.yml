@@ -1,0 +1,22 @@
+appId: com.syntaxsyndicates.clinicease
+productName: ClinicEase
+directories:
+  output: dist/desktop
+files:
+  - desktop/**/*
+  - frontend/**/*
+  - package.json
+win:
+  icon: assets/clinicease.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  installerIcon: assets/clinicease.ico
+  uninstallerIcon: assets/clinicease.ico
+  include: desktop/installer.nsh
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+artifactName: ${productName}-Setup-${version}.${ext}

@@ -82,6 +82,7 @@ const requiredProcedures = [
     'clinicease_patient_update',
     'clinicease_patient_update_by_user_id',
     'clinicease_report_appointments',
+    'clinicease_report_doctor_appointments',
     'clinicease_report_patients',
     'clinicease_user_create',
     'clinicease_user_find_by_id',
@@ -101,6 +102,7 @@ const requiredProcedureInputCounts = {
     clinicease_notifications_enqueue_due_reminders: 0,
     clinicease_notification_claim_email: 0,
     clinicease_notification_finish_email: 3,
+    clinicease_report_doctor_appointments: 3,
 };
 
 const port = process.env.PORT || 3000;

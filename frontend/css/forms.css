@@ -1,0 +1,281 @@
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    background: rgba(17, 24, 39, 0.72);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 2000;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-content {
+    background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248, 250, 252, 0.98));
+    border-radius: 22px;
+    padding: 28px;
+    width: min(560px, 100%);
+    max-width: 560px;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    box-shadow: 0 40px 90px rgba(17, 24, 39, 0.20);
+    border: 1px solid rgba(21, 154, 140, 0.18);
+    animation: popIn 0.35s ease;
+}
+
+.modal-content:focus {
+    outline: none;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.modal-actions .btn-primary,
+.modal-actions .btn-secondary {
+    flex: 1;
+    width: auto;
+    min-height: 46px;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+}
+
+.modal-actions .btn-secondary {
+    background: #e9eef4;
+    color: #334155;
+}
+
+.appointment-booking-form {
+    display: grid;
+    gap: 16px;
+}
+
+.appointment-form-intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+    border: 1px solid #d5eeea;
+    border-radius: 13px;
+    background: #f0faf8;
+}
+
+.appointment-form-intro > span {
+    display: grid;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 12px;
+    background: #dff3ef;
+    color: #11766d;
+}
+
+.appointment-form-intro p {
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.appointment-booking-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+}
+
+.appointment-doctor-field,
+.appointment-patient-field,
+.appointment-notes-field {
+    grid-column: 1 / -1;
+}
+
+.appointment-booking-form .form-group {
+    min-width: 0;
+    margin-bottom: 14px;
+}
+
+.appointment-booking-form .form-group label {
+    color: #334155;
+    font-size: 13px;
+}
+
+.appointment-booking-form .form-group label span {
+    color: #64748b;
+    font-weight: 400;
+}
+
+.appointment-booking-form .form-group input,
+.appointment-booking-form .form-group select,
+.appointment-booking-form .form-group textarea {
+    min-width: 0;
+    min-height: 46px;
+    padding: 11px 12px;
+    border: 1px solid #d5dee8;
+    border-radius: 11px;
+    background: #fff;
+    color: #123047;
+    font: inherit;
+    font-size: 15px;
+}
+
+.appointment-booking-form .form-group textarea {
+    min-height: 82px;
+    resize: vertical;
+}
+
+.appointment-booking-form .form-group input:focus,
+.appointment-booking-form .form-group select:focus,
+.appointment-booking-form .form-group textarea:focus {
+    border-color: #159a8c;
+    box-shadow: 0 0 0 3px rgba(21, 154, 140, 0.12);
+    outline: none;
+}
+
+#availability_message {
+    display: block;
+    margin-top: 7px;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+@keyframes popIn {
+    from { opacity: 0; transform: translateY(-18px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid rgba(15, 23, 42, 0.12);
+    border-radius: 14px;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 4px rgba(21, 154, 140, 0.18);
+    background: rgba(255,255,255,0.98);
+}
+
+.settings-page {
+    display: grid;
+    gap: 24px;
+}
+
+.settings-card {
+    background: rgba(248, 250, 255, 0.92);
+    border: 1px solid rgba(21, 154, 140, 0.18);
+    border-radius: 24px;
+    padding: 28px;
+    color: #0f172a;
+}
+
+.settings-card h1,
+.settings-card h2 {
+    color: #111827;
+    margin-bottom: 18px;
+}
+
+.settings-card p {
+    color: #475569;
+    line-height: 1.6;
+}
+
+.small-note {
+    margin: 0 0 18px;
+    color: #475569;
+    font-size: 13px;
+}
+
+.settings-card button {
+    margin-top: 10px;
+}
+
+
+
+@keyframes pulseHighlight {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(21, 154, 140, 0.14); }
+    50% { box-shadow: 0 0 0 16px rgba(21, 154, 140, 0.02); }
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        width: 70px;
+    }
+    .sidebar span, .sidebar-header h2, .user-info {
+        display: none;
+    }
+    .main-content {
+        margin-left: 70px;
+        min-width: 0;
+        padding: 20px 14px 28px;
+    }
+    .nav-menu li {
+        justify-content: center;
+        margin-right: 10px;
+        margin-left: 10px;
+        padding-right: 0;
+        padding-left: 0;
+    }
+    .nav-menu li i {
+        margin: 0;
+    }
+    .sidebar-footer {
+        padding: 12px 8px;
+    }
+    .logout-btn {
+        padding: 10px 0;
+        font-size: 0;
+    }
+    .logout-btn i {
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 520px) {
+    .login-card {
+        padding: 26px 22px;
+        border-radius: 18px;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .main-content {
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    .content-header h1 {
+        font-size: 27px;
+    }
+}

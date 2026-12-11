@@ -1,0 +1,5 @@
+/* Feature styles load first; responsive overrides load last. */
+@import url('./patient/dashboard.css');
+@import url('./patient/queue.css');
+@import url('./patient/schedule.css');
+@import url('./patient/responsive.css');

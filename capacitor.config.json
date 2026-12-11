@@ -1,0 +1,8 @@
+{
+  "appId": "com.syntaxsyndicates.clinicease",
+  "appName": "ClinicEase",
+  "webDir": "frontend",
+  "android": {
+    "allowMixedContent": true
+  }
+}

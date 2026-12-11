@@ -3,9 +3,53 @@ const adminView = {
     async renderPatients() {
         try {
             const patients = await api.getPatients();
+            const formatDate = (value) => {
+                if (!value) return 'Not provided';
+                const dateValue = String(value).slice(0, 10);
+                const date = new Date(`${dateValue}T00:00:00`);
+                return Number.isNaN(date.getTime())
+                    ? components.escapeHtml(dateValue)
+                    : components.escapeHtml(date.toLocaleDateString(undefined, {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                    }));
+            };
+            const patientCards = patients.length
+                ? patients.map((patient) => `
+                    <article class="admin-patient-card">
+                        <header class="admin-doctor-card-header">
+                            <div>
+                                <h2>${components.escapeHtml(`${patient.first_name || ''} ${patient.last_name || ''}`.trim() || 'Unnamed patient')}</h2>
+                                <p>Patient #${components.escapeHtml(patient.id)}</p>
+                            </div>
+                            ${patient.blood_type ? `<span class="admin-patient-blood-type">${components.escapeHtml(patient.blood_type)}</span>` : ''}
+                        </header>
+                        <dl class="admin-doctor-details admin-patient-details">
+                            <div><dt>Date of birth</dt><dd>${formatDate(patient.date_of_birth)}</dd></div>
+                            <div><dt>Gender</dt><dd>${components.escapeHtml(patient.gender || 'Not provided')}</dd></div>
+                            <div><dt>Contact</dt><dd>${components.escapeHtml(patient.contact_number || 'Not provided')}</dd></div>
+                            <div><dt>Email</dt><dd>${components.escapeHtml(patient.email || 'Not provided')}</dd></div>
+                            <div class="admin-patient-detail-wide"><dt>Address</dt><dd>${components.escapeHtml(patient.address || 'Not provided')}</dd></div>
+                            <div class="admin-patient-detail-wide"><dt>Allergies</dt><dd>${components.escapeHtml(patient.allergies || 'None listed')}</dd></div>
+                        </dl>
+                        <footer class="admin-doctor-card-actions">
+                            <button class="doctor-card-action doctor-card-action-edit" type="button" onclick="adminView.showEditPatientModal(${Number(patient.id)})">
+                                <i class="fas fa-pen" aria-hidden="true"></i> Edit details
+                            </button>
+                            <button class="doctor-card-action patient-card-action-delete" type="button" onclick="adminView.deletePatient(${Number(patient.id)})">
+                                <i class="fas fa-trash" aria-hidden="true"></i> Delete patient
+                            </button>
+                        </footer>
+                    </article>
+                `).join('')
+                : '<p class="admin-doctor-empty">No patients have been added yet.</p>';
+
             return `
-                <button class="btn-add" onclick="adminView.showAddPatientModal()">+ Add New Patient</button>
-                <div class="data-table">
+                <div class="admin-patients-toolbar">
+                    <button class="btn-add" type="button" onclick="adminView.showAddPatientModal()">+ Add New Patient</button>
+                </div>
+                <div class="data-table admin-patients-desktop">
                     ${components.renderTable(
                         ['id', 'first_name', 'last_name', 'email', 'contact_number', 'date_of_birth', 'gender', 'blood_type'],
                         patients,
@@ -15,6 +59,9 @@ const adminView = {
                         `
                     )}
                 </div>
+                <section class="admin-patient-mobile-list" aria-label="Patients">
+                    ${patientCards}
+                </section>
             `;
         } catch (error) {
             return `<div class="error">Error loading patients: ${error.message}</div>`;
@@ -127,9 +174,42 @@ const adminView = {
     async renderDoctors() {
         try {
             const doctors = await api.getDoctors();
+            const mobileCards = doctors.length
+                ? doctors.map((doctor) => {
+                    const isActive = Boolean(doctor.is_active);
+                    return `
+                        <article class="admin-doctor-card">
+                            <header class="admin-doctor-card-header">
+                                <div>
+                                    <h2>Dr. ${components.escapeHtml(`${doctor.first_name || ''} ${doctor.last_name || ''}`.trim())}</h2>
+                                    <p>${components.escapeHtml(doctor.specialization || 'Specialization not set')}</p>
+                                </div>
+                                <span class="admin-doctor-status ${isActive ? 'is-active' : 'is-inactive'}">${isActive ? 'Active' : 'Inactive'}</span>
+                            </header>
+                            <dl class="admin-doctor-details">
+                                <div><dt>Schedule</dt><dd>${components.escapeHtml(doctor.schedule || 'Not set')}</dd></div>
+                                <div><dt>Contact</dt><dd>${components.escapeHtml(doctor.contact_number || 'Not provided')}</dd></div>
+                                <div><dt>Email</dt><dd>${components.escapeHtml(doctor.email || 'Not provided')}</dd></div>
+                                <div><dt>Account</dt><dd>${doctor.has_account ? 'Login enabled' : 'No login account'}</dd></div>
+                            </dl>
+                            <footer class="admin-doctor-card-actions">
+                                <button class="doctor-card-action doctor-card-action-edit" type="button" onclick="adminView.showEditDoctorModal(${Number(doctor.id)})">
+                                    <i class="fas fa-pen" aria-hidden="true"></i> Edit
+                                </button>
+                                <button class="doctor-card-action ${isActive ? 'doctor-card-action-deactivate' : 'doctor-card-action-activate'}" type="button" onclick="adminView.setDoctorActive(${Number(doctor.id)}, ${!isActive})">
+                                    <i class="fas ${isActive ? 'fa-user-slash' : 'fa-user-check'}" aria-hidden="true"></i> ${isActive ? 'Deactivate' : 'Activate'}
+                                </button>
+                            </footer>
+                        </article>
+                    `;
+                }).join('')
+                : '<p class="admin-doctor-empty">No doctors have been added yet.</p>';
+
             return `
-                <button class="btn-add" onclick="adminView.showAddDoctorModal()">+ Add New Doctor</button>
-                <div class="data-table">
+                <div class="admin-doctors-toolbar">
+                    <button class="btn-add" type="button" onclick="adminView.showAddDoctorModal()">+ Add New Doctor</button>
+                </div>
+                <div class="data-table admin-doctors-desktop">
                     ${components.renderTable(
                         ['id', 'first_name', 'last_name', 'specialization', 'schedule', 'contact_number', 'email', 'has_account', 'is_active'],
                         doctors,
@@ -139,6 +219,9 @@ const adminView = {
                         `
                     )}
                 </div>
+                <section class="admin-doctor-mobile-list" aria-label="Doctors">
+                    ${mobileCards}
+                </section>
             `;
         } catch (error) {
             return `<div class="error">Error loading doctors: ${error.message}</div>`;
@@ -215,46 +298,6 @@ const adminView = {
         } catch (error) {
             alert(`Could not update doctor account: ${error.message}`);
         }
-    },
-
-    // ========== ADD MEDICAL RECORD MODAL (UPDATED: refreshes appointments + medical records) ==========
-    async showAddMedicalRecordModal(appointmentId, patientId, doctorId) {
-        console.log('Opening add medical record modal for:', { appointmentId, patientId, doctorId });
-        if (!appointmentId || !patientId || !doctorId) {
-            alert('Missing appointment, patient, or doctor ID. Cannot add record.');
-            return;
-        }
-        const content = `
-            <div class="form-group"><label>Diagnosis</label><textarea id="diagnosis" rows="2"></textarea></div>
-            <div class="form-group"><label>Prescription</label><textarea id="prescription" rows="2"></textarea></div>
-            <div class="form-group"><label>Consultation Notes</label><textarea id="consultation_notes" rows="3"></textarea></div>
-            <div class="form-group"><label>Follow-up Date</label><input type="date" id="follow_up_date"></div>
-        `;
-        components.showModal('Add Medical Record', content, async () => {
-            try {
-                const data = {
-                    appointment_id: appointmentId,
-                    patient_id: patientId,
-                    doctor_id: doctorId,
-                    diagnosis: document.getElementById('diagnosis').value,
-                    prescription: document.getElementById('prescription').value,
-                    consultation_notes: document.getElementById('consultation_notes').value,
-                    follow_up_date: document.getElementById('follow_up_date').value || null
-                };
-                console.log('Sending medical record data:', data);
-                const result = await api.createMedicalRecord(data);
-                console.log('Create result:', result);
-                alert('Medical record added successfully');
-
-                // Refresh appointments view so the "Add Medical Record" button disappears
-                app.loadView('appointments');
-                // Also refresh medical records view after a short delay
-                setTimeout(() => { app.loadView('medical-records'); }, 500);
-            } catch (error) {
-                console.error('Error adding medical record:', error);
-                alert('Error: ' + error.message);
-            }
-        });
     },
 
     async renderDashboard() {
